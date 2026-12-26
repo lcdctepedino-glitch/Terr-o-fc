@@ -1,7 +1,7 @@
 // Regras da sala com amigos, sem tela nem rede. Qualquer aparelho da sala pode calcular o próximo passo.
 // E (guardado no banco) = { n, fase, cfg:{comp,modo}, dono, desde, prazo, S, ult, jogo }. n conta os campeonatos da sala.
 // Cada pessoa guarda o próprio time em dados = { n, forma, estilo, e:[[chave,pos]], b:[[chave,pos]], k:[chaves], sorteio, trocas, pronto }.
-const TEMPO = { largada: 2500, meio: 24000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1600, aviso: 2200, parada: 30000 };
+const TEMPO = { largada: 2500, meio: 24000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1600, aviso: 2800, parada: 30000 };
 const CORES_AMIGOS = [['#b4532f','#ffe14d'],['#0a5cb8','#ffffff'],['#d5202b','#ffffff'],['#0b7a3b','#ffe14d'],['#5a2d91','#ffffff'],['#111111','#ffe14d'],['#ffffff','#d5202b'],['#e07b1a','#111111'],['#7cc4ee','#0b2350'],['#f5c400','#0a4a9e'],['#7d1535','#7cc4ee'],['#0f6b70','#ffffff'],['#ffffff','#0a4a9e'],['#d64f8c','#111111'],['#58431f','#ffffff'],['#9acb3c','#111111']];
 const GRUPO = 11 + BANCO;
 

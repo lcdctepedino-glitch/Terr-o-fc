@@ -39,7 +39,7 @@ window.TerraoOnline = T => {
     try {
       const t0 = Date.now(), r = await rpc('ler', { ...quem(), p_versao: st?.versao ?? -1 }), t1 = Date.now(); if (eu !== minha) return;
       if (r.erro) { erro = ERROS[r.erro]; return sair(); }
-      const antes = st; st = { ...(st || {}), versao: r.versao, sumidos: r.sumidos, dif: r.agora - (t0 + t1) / 2 }; semRede = false;
+      const antes = st; st = { ...(st || {}), versao: r.versao, sumidos: r.sumidos, ...(antes && antes.ida <= t1 - t0 ? {} : { ida: t1 - t0, dif: r.agora - (t0 + t1) / 2 }) }; // acerta a hora pela consulta mais rápida: é a mais exata, e o relógio não treme semRede = false;
       if (r.estado && r.passo >= (antes?.passo ?? 0)) {
         if (antes?.E?.fase === 'escolha' && antes.E.n === r.estado.n) r.jogadores.forEach(j => { const v = antes.jogs.find(x => x.id === j.id); if (j.id !== eu.id && j.dados.n === r.estado.n && j.dados.k.length > (v?.dados?.n === j.dados.n ? v.dados.k.length : 0)) { const c = acharCarta(j.dados.k.find(k => !v?.dados?.k?.includes(k)) || j.dados.k[0], base, fora); aviso = `${j.nome} levou ${c.nome} (${c.clube} ${c.ano}).`; } });
         Object.assign(st, { E: r.estado, passo: r.passo, jogs: r.jogadores });
