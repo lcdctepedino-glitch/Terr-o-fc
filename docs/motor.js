@@ -81,6 +81,8 @@ const media = (t, pos) => { const l = t.elenco.filter(c => c.pos === pos); retur
 // Sem laterais, os meias cobrem a parte deles no ataque e os zagueiros, na defesa.
 const forca = t => { const m = p => media(t, p), f = FORM[t.forma], lat = f.n.LAT;
   return { atq: m('ATA')*.5 + m('MEI')*.35 + m(lat ? 'LAT' : 'MEI')*.15 + f.atq, def: m('GOL')*.3 + m('ZAG')*.4 + m(lat ? 'LAT' : 'ZAG')*.15 + m('MEI')*.15 + f.def }; };
+const PARADAS = 3; // vezes que cada time pode mexer com a bola rolando, fora o intervalo
+const retrato = t => JSON.stringify([t.forma, t.estilo, t.elenco.map(c => [c.chave, c.pos])]); // para saber se mudou alguma coisa
 const geral = t => Math.round(t.elenco.reduce((s, c) => s + c.nota, 0) / t.elenco.length);
 
 function poisson(l) { let k = 0, p = Math.random(); const L = Math.exp(-l); while (p > L) { k++; p *= Math.random(); } return k; }
@@ -91,12 +93,12 @@ function autor(t) {
 }
 const esperado = (a, b, casa, neutro) => .5 * (neutro ? 1.02 : casa ? 1.12 : .92) * Math.exp((forca(a).atq - forca(b).def) / 16) * (vence(a.estilo, b.estilo) ? 1.2 : vence(b.estilo, a.estilo) ? .85 : 1);
 
-// tempo = 0 ou 1. Devolve lances em ordem de minuto.
-function meioTempo(casa, fora, tempo, neutro) {
-  const ev = [], min = () => tempo * 45 + 1 + Math.floor(Math.random() * 45);
+// tempo = 0 ou 1. Devolve lances em ordem de minuto. Com de, só os que faltam depois desse minuto (o time mudou no meio do jogo).
+function meioTempo(casa, fora, tempo, neutro, de = tempo * 45) {
+  const falta = (tempo + 1) * 45 - de, ev = [], min = () => de + 1 + Math.floor(Math.random() * falta);
   [[casa, fora, true], [fora, casa, false]].forEach(([a, b, c]) => {
-    for (let i = poisson(esperado(a, b, c, neutro)); i--;) ev.push({ min: min(), gol: true, casa: c, quem: autor(a).nome });
-    for (let i = poisson(.9); i--;) ev.push({ min: min(), gol: false, casa: c, quem: autor(a).nome, goleiro: b.elenco.find(x => x.pos === 'GOL').nome });
+    for (let i = poisson(esperado(a, b, c, neutro) * falta / 45); i--;) ev.push({ min: min(), gol: true, casa: c, quem: autor(a).nome });
+    for (let i = poisson(.9 * falta / 45); i--;) ev.push({ min: min(), gol: false, casa: c, quem: autor(a).nome, goleiro: b.elenco.find(x => x.pos === 'GOL').nome });
   });
   return ev.sort((x, y) => x.min - y.min);
 }
@@ -216,4 +218,4 @@ const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.to
 // Você caiu: simula o resto para saber quem é campeão.
 function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], S.mata?.unico)))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols };
+if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato };

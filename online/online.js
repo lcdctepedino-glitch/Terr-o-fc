@@ -61,9 +61,15 @@ window.TerraoOnline = T => {
   }
   // Ordem do dono da sala: espera a anterior terminar e parte sempre do estado que o banco tem agora.
   const recarregar = async () => { while (puxando) await new Promise(r => setTimeout(r, 40)); if (eu && st) { st.versao = -1; await puxar(); } };
-  const mandar = (fase, f) => naFila(async () => { for (let i = 0; i < 4 && eu && st.E.fase === fase; i++) {
-    let r = {}; try { r = await rpc('avancar', { ...quem(), p_passo: st.passo, p_estado: f(st.E) }); } catch { semRede = true; contar(); }
+  const mandar = (fase, f) => naFila(async () => { for (let i = 0; i < 6 && eu && st.E.fase === fase; i++) {
+    const novo = f(st.E); if (!novo) return ver(); let r = {}; try { r = await rpc('avancar', { ...quem(), p_passo: st.passo, p_estado: novo }); } catch { semRede = true; contar(); }
     await recarregar(); if (r.ok) return; } });
+
+  // Você parou o jogo e está mexendo: as mudanças só vão para a sala quando voltar.
+  const mexendo = () => st?.E?.fase === 'jogo' && st.E.jogo.pausa?.quem.includes(eu.id) && parado(st.E.jogo, agora());
+  let antes = null, voltando = false;
+  const voltarSala = () => { if (voltando) return; voltando = true; const tempo = st.E.jogo.tempo, mudou = antes !== null && retrato(meu.time) !== antes; antes = null; if (mudou) enviar();
+    mandar('jogo', E => voltarJogo(E, jogs(), eu.id, tempo, mudou, agora(), base, fora)).then(() => { voltando = false; if (eu) ver(); }); ver(); };
 
   // Monta o J que as telas do jogo já sabem desenhar, do seu ponto de vista.
   function ver() {
@@ -78,13 +84,14 @@ window.TerraoOnline = T => {
       J = { ...comum, ...S, fase: E.fase, eu: i, recado: S.avisos?.[i] || '', caiu: S.quedas?.[i]?.[0], finalGrupo: meus?.map(([x, P]) => [S.times[x].nome, x === i, P]), ultimos: E.ult && E.ult.filter(([a]) => !g || g.includes(a)).map(([a, b, x, y, p, q]) => `${S.times[a].nome} ${x} x ${y} ${S.times[b].nome}${p === undefined ? '' : ` (${p} x ${q} nos pênaltis)`}`) };
       if (E.fase === 'fim') { J.recado = S.quedas?.[i]?.[1] || ''; }
       if (E.fase === 'rodada' && !em) J.fase = 'plateia';
-      if (E.fase === 'jogo') { let k = rod.findIndex(p => p.includes(i)); if (k < 0) k = rod.findIndex(p => p.some(x => S.times[x].h)); const [a, b] = rod[k]; J.jogo = { a, b, tempo: E.jogo.tempo, min: minutoDe(E.jogo, agora()), pens: E.jogo.pens, bat: batidaDe(E, agora()), ev: E.jogo.ev[k], outros: E.jogo.ev.map((e, x) => x === k ? null : e), estA: E.jogo.est[k][0], estB: E.jogo.est[k][1] }; }
+      if (E.fase === 'jogo') { let k = rod.findIndex(p => p.includes(i)); if (k < 0) k = rod.findIndex(p => p.some(x => S.times[x].h)); const [a, b] = rod[k]; J.jogo = { a, b, tempo: E.jogo.tempo, min: minutoDe(E.jogo, agora()), pens: E.jogo.pens, bat: batidaDe(E, agora()), ev: E.jogo.ev[k], outros: E.jogo.ev.map((e, x) => x === k ? null : e), estA: E.jogo.est[k][0], estB: E.jogo.est[k][1], paradas: E.jogo.paradas?.[i], pausa: mexendo() && !voltando };
+        if (J.jogo.pausa) antes ??= retrato(meu.time); else if (!voltando) antes = null; if (!J.jogo.pausa && parado(E.jogo, agora())) J.jogo.parou = lista(E.jogo.pausa.quem.filter(h => h !== eu.id).map(nome)); }
       J.situacao = `${J.comp === 'liga' ? `Rodada ${Math.min(S.rodada + 1, S.cal.length)} de ${S.cal.length}` : COMPS[J.comp].nome}, sala ${eu.codigo}`;
     }
-    const tela = `${E.n}${J.fase}${st.passo}${J.fase === 'escolha' ? dados().k.length : ''}`; topo = tela !== desenho; desenho = tela;
+    const tela = `${E.n}${J.fase}${E.fase === 'jogo' ? `${E.S.rodada}t${E.jogo.tempo}` : st.passo}${J.fase === 'escolha' ? dados().k.length : ''}`; topo = tela !== desenho; desenho = tela;
     T.J = J; T.mostrar(topo); T.novo.hidden = false; T.novo.textContent = 'Sair'; contar();
   }
-  const prazoAtual = () => st.E.fase === 'rodada' ? st.E.prazo : st.E.fase === 'jogo' && !st.E.jogo.tempo ? st.E.jogo.ini + TEMPO.meio + TEMPO.intervalo : null;
+  const prazoAtual = () => st.E.fase === 'rodada' ? st.E.prazo : st.E.fase !== 'jogo' ? null : parado(st.E.jogo, agora()) ? st.E.jogo.pausa.ate - (mexendo() ? 2000 : 0) : !st.E.jogo.tempo ? apitoDe(st.E.jogo) + TEMPO.intervalo : null;
   const contar = () => { const e = document.getElementById('conta'), p = st?.E && prazoAtual(); if (e && p) e.textContent = Math.max(0, Math.ceil((p - agora()) / 1000)); const r = document.getElementById('rede'); if (r) r.hidden = !semRede; };
   const marca = () => `${st.E.n}-${st.E.S.rodada}${st.E.fase === 'rodada' ? 'a' : 'b'}`;
   function espera() { const f = faltam(st.E, jogs(), st.sumidos).filter(h => h !== eu.id).map(nome); return `<p class="obs">${f.length ? `Esperando ${esc(lista(f))}. ` : ''}Começa sozinho em <b id="conta"></b> segundos.</p>`; }
@@ -140,7 +147,10 @@ window.TerraoOnline = T => {
     pronto: () => { meu.pronto = meu.pronto === marca() ? null : marca(); enviar(); ver(); },
   });
   // Ações que já existem: sozinho, continuam iguais; na sala, mexem no seu time e mandam para o banco.
-  for (const a of ['estilo', 'mudar', 'desloca', 'sai']) { const f = ACOES[a]; ACOES[a] = v => { f(v); if (eu) enviar(); }; }
+  for (const a of ['estilo', 'mudar', 'troca']) { const f = ACOES[a]; ACOES[a] = v => { f(v); if (eu && !mexendo()) enviar(); }; }
+  const parar = ACOES.parar, voltar = ACOES.voltar;
+  ACOES.parar = () => { if (!eu) return parar(); const tempo = st.E.jogo.tempo; mandar('jogo', E => pararJogo(E, eu.id, tempo, agora())); };
+  ACOES.voltar = () => eu ? voltarSala() : voltar();
   const trocar = ACOES.trocar, pegar = ACOES.pegar;
   ACOES.trocar = v => { if (!eu) return trocar(v); if (!meu.trocas) return; meu.trocas--; sortear(meu.sorteio.chave); enviar(); desenho = ''; ver(); };
   ACOES.pegar = v => { if (!eu) return pegar(v); const visto = meu.sorteio; naFila(async () => { if (!eu || meu.sorteio !== visto) return;
@@ -150,7 +160,8 @@ window.TerraoOnline = T => {
 
   // Relógio da partida (3 vezes por segundo) e consulta ao banco.
   setInterval(() => { if (!eu || !st?.E) return; contar();
-    if (st.E.fase === 'jogo' && T.J.jogo) { const m = minutoDe(st.E.jogo, agora()); const b = batidaDe(st.E, agora()); if (m !== T.J.jogo.min) { T.marcar(m); contar(); } else if (b !== T.J.jogo.bat) { T.J.jogo.bat = b; T.mostrar(); contar(); } } }, 250);
+    if (st.E.fase === 'jogo' && T.J.jogo) { if (mexendo() && agora() > st.E.jogo.pausa.ate - 2000) voltarSala(); if (!!T.J.jogo.parou && !parado(st.E.jogo, agora())) return ver();
+      const m = minutoDe(st.E.jogo, agora()), b = batidaDe(st.E, agora()); if (m !== T.J.jogo.min) { T.marcar(m); contar(); } else if (b !== T.J.jogo.bat) { T.J.jogo.bat = b; T.mostrar(); contar(); } } }, 250);
   setInterval(puxar, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) puxar(); });
   document.addEventListener('input', e => { if (e.target.id === 'nomeSala') nomeEntrada = e.target.value; });
   addEventListener('hashchange', () => { if (!eu && convite()) { T.J = solo(); T.mostrar(true); } });

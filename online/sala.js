@@ -1,7 +1,7 @@
 // Regras da sala com amigos, sem tela nem rede. Qualquer aparelho da sala pode calcular o próximo passo.
 // E (guardado no banco) = { n, fase, cfg:{comp,modo}, dono, desde, prazo, S, ult, jogo }. n conta os campeonatos da sala.
 // Cada pessoa guarda o próprio time em dados = { n, forma, estilo, e:[[chave,pos]], b:[[chave,pos]], k:[chaves], sorteio, trocas, pronto }.
-const TEMPO = { largada: 2500, meio: 16000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1100 };
+const TEMPO = { largada: 2500, meio: 24000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1600, aviso: 2200, parada: 30000 };
 const CORES_AMIGOS = [['#b4532f','#ffe14d'],['#0a5cb8','#ffffff'],['#d5202b','#ffffff'],['#0b7a3b','#ffe14d'],['#5a2d91','#ffffff'],['#111111','#ffe14d'],['#ffffff','#d5202b'],['#e07b1a','#111111'],['#7cc4ee','#0b2350'],['#f5c400','#0a4a9e'],['#7d1535','#7cc4ee'],['#0f6b70','#ffffff'],['#ffffff','#0a4a9e'],['#d64f8c','#111111'],['#58431f','#ffffff'],['#9acb3c','#111111']];
 const GRUPO = 11 + BANCO;
 
@@ -57,7 +57,7 @@ function jogarTempo(E, jogs, tempo, agora, base, fora) {
     return [...(antes?.ev[i] || []), ...(S.times[a].h || S.times[b].h ? l : l.filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol })))]; });
   // nos jogos só do computador basta o resultado de cada batida
   const pens = tempo ? disputas(S, ev.map(l => [conta(l, true), conta(l, false)])).map((l, i) => l && !S.cal[S.rodada][i].some(x => S.times[x].h) ? l.map(({ casa, fez }) => ({ casa, fez })) : l) : null;
-  return { ...E, fase: 'jogo', prazo: null, jogo: { tempo, ini: agora + (tempo ? 800 : TEMPO.largada), est, ev, pens } };
+  return { ...E, fase: 'jogo', prazo: null, jogo: { tempo, ini: agora + (tempo ? 800 : TEMPO.largada), est, ev, pens, paradas: antes?.paradas || {} } };
 }
 function encerrarRodada(E, jogs, agora, base, fora) {
   const S = abrirSala(E, jogs, base, fora), jogos = S.cal[S.rodada], pl = E.jogo.ev.map(ev => [conta(ev, true), conta(ev, false)]);
@@ -67,18 +67,44 @@ function encerrarRodada(E, jogs, agora, base, fora) {
   if (!fim && S.comp !== 'liga' && S.times.every((t, i) => !t.h || S.quedas[i])) { const av = S.avisos; terminar(S); S.avisos = av; fim = true; }
   return { n: E.n, fase: fim ? 'fim' : 'rodada', cfg: E.cfg, dono: E.dono, prazo: fim ? null : agora + TEMPO.rodada, S: fecharSala(S), ult };
 }
-// Passos de pênalti já mostrados (dois por batida), e quantos a sala inteira espera.
-const passosSala = E => 2 * Math.max(0, ...(E.jogo.pens || []).map((l, i) => l && E.S.cal[E.S.rodada][i].some(x => E.S.times[x].h) ? l.length : 0));
-const batidaDe = (E, agora) => Math.max(0, Math.min(passosSala(E), Math.floor((agora - E.jogo.ini - TEMPO.meio - TEMPO.batida) / TEMPO.batida)));
+// Parada: o relógio de todos congela de pausa.desde até pausa.ate. desde fica um pouco à frente, para o aviso chegar a todos antes.
+// jogo.paradas conta as mexidas de cada time: { índice: vezes }.
+const apitoDe = jogo => jogo.ini + TEMPO.meio + (jogo.pausa ? jogo.pausa.ate - jogo.pausa.desde : 0);
+const parado = (jogo, agora) => !!jogo.pausa && agora < jogo.pausa.ate;
+function pararJogo(E, id, tempo, agora) {
+  const jogo = E.jogo, i = E.S.times.findIndex(t => t.h === id), p = jogo.pausa;
+  if (jogo.tempo !== tempo || (jogo.paradas?.[i] || 0) >= PARADAS) return null;
+  if (parado(jogo, agora)) return { ...E, jogo: { ...jogo, pausa: { ...p, quem: [...new Set([...p.quem, id])], ate: Math.max(p.ate, Math.min(p.desde + 2 * TEMPO.parada, agora + TEMPO.parada)) } } };
+  const desde = agora + TEMPO.aviso; if (minutoDe(jogo, desde) >= tempo * 45 + 44) return null;
+  // desconta a parada anterior do relógio e começa outra
+  return { ...E, jogo: { ...jogo, ini: apitoDe(jogo) - TEMPO.meio, pausa: { desde, ate: desde + TEMPO.parada, quem: [id] } } };
+}
+// A pessoa terminou de mexer. Se mudou o time, o resto do jogo dela é sorteado de novo a partir do minuto parado.
+function voltarJogo(E, jogs, id, tempo, mudou, agora, base, fora) {
+  if (E.jogo.tempo !== tempo || !E.jogo.pausa?.quem.includes(id)) return null;
+  const p = E.jogo.pausa, m = minutoDe(E.jogo, agora < p.ate ? p.desde : agora + TEMPO.aviso), quem = p.quem.filter(h => h !== id), jogo = { ...E.jogo };
+  if (agora < p.ate) jogo.pausa = { ...p, quem, ate: Math.max(quem.length ? p.ate : 0, Math.max(agora, p.desde) + 1500) }; else jogo.pausa = { ...p, quem };
+  if (mudou && m < (tempo + 1) * 45) {
+    const S = abrirSala(E, jogs, base, fora), i = S.times.findIndex(t => t.h === id), k = S.cal[S.rodada].findIndex(x => x.includes(i)), [a, b] = S.cal[S.rodada][k];
+    jogo.est = jogo.est.map((e, x) => x === k ? e.map((v, y) => [a, b][y] === i ? S.times[i].estilo : v) : e);
+    jogo.ev = jogo.ev.map((l, x) => x === k ? [...l.filter(e => e.min <= m), ...meioTempo({ ...S.times[a], estilo: jogo.est[k][0] }, { ...S.times[b], estilo: jogo.est[k][1] }, tempo, S.mata?.unico, m)] : l);
+    if (tempo) { const novos = disputas(S, jogo.ev.map(l => [conta(l, true), conta(l, false)])); jogo.pens = jogo.pens.map((l, x) => x === k ? novos[k] : l); }
+    jogo.paradas = { ...jogo.paradas, [i]: (jogo.paradas?.[i] || 0) + 1 };
+  }
+  return { ...E, jogo };
+}
+// Batidas de pênalti já mostradas, e quantas a sala inteira espera.
+const passosSala = E => Math.max(0, ...(E.jogo.pens || []).map((l, i) => l && E.S.cal[E.S.rodada][i].some(x => E.S.times[x].h) ? l.length : 0));
+const batidaDe = (E, agora) => Math.max(0, Math.min(passosSala(E), Math.floor((agora - apitoDe(E.jogo) - TEMPO.batida) / TEMPO.batida)));
 // O próximo estado da sala, ou null se ainda não é hora.
 function proximoPasso(E, jogs, sumidos, agora, base, fora) {
   if (E.fase === 'escolha') return faltam(E, jogs, []).length ? null : montarCampeonato(E, jogs, agora, base, fora);
   if (E.fase === 'rodada') return faltam(E, jogs, sumidos).length && agora < E.prazo ? null : jogarTempo(E, jogs, 0, agora, base, fora);
   if (E.fase !== 'jogo') return null;
-  const apito = E.jogo.ini + TEMPO.meio;
+  const apito = apitoDe(E.jogo);
   if (E.jogo.tempo) return agora < apito + TEMPO.fim + passosSala(E) * TEMPO.batida ? null : encerrarRodada(E, jogs, agora, base, fora);
   return agora < apito + 1500 || (faltam(E, jogs, sumidos).length && agora < apito + TEMPO.intervalo) ? null : jogarTempo(E, jogs, 1, agora, base, fora);
 }
-const minutoDe = (jogo, agora) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor((agora - jogo.ini) / TEMPO.meio * 45)));
+const minutoDe = (jogo, agora, p = jogo.pausa) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor(((p && agora > p.desde ? Math.max(p.desde, agora - (p.ate - p.desde)) : agora) - jogo.ini) / TEMPO.meio * 45)));
 
-if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala };
+if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo };
