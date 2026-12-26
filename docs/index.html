@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terrão FC</title>
+<meta name="description" content="Jogo de futebol em português: a cada vez sai um clube brasileiro e um ano, de 1980 a 2026, e a pessoa escolhe um jogador real até fechar 11 titulares e 5 reservas. Depois disputa uma liga, uma copa nacional ou uma copa continental com grupos e mata-mata contra times históricos, mudando estilo, formação e jogadores entre os jogos e no intervalo. Visual de manager clássico de computador, com janelas, tabelas, cores dos clubes e a rodada inteira rolando ao vivo. Também: draft de futebol, manager, simulador, montar time.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--grama:#1d6b35;--grama2:#1a6130;--jan:#e4e1d3;--luz:#fffdf4;--sombra:#8d8976;--tinta:#1b1d17;--par:#f1eee2;--mata:#0d3b1e;--gol:#ffe14d;--barro:#b4532f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--grama) repeating-linear-gradient(90deg,var(--grama) 0 90px,var(--grama2) 90px 180px);color:var(--tinta);font:15px/1.4 Tahoma,Verdana,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tit,.placar,.lista b,.nome,.ouro{font-family:'Saira Condensed','Arial Narrow',Tahoma,sans-serif;font-weight:800;line-height:1.1;margin:0}
+header{display:flex;align-items:center;gap:6px 16px;background:var(--jan);border-bottom:2px solid var(--sombra);box-shadow:inset 0 2px var(--luz);padding:6px max(16px,3vw)}
+h1{font-size:26px;color:var(--mata)}#situacao{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:1240px;margin:auto;padding:16px max(16px,2vw) 32px}main>p{color:#fff}
+p{margin:8px 0;max-width:66ch}h2{font-size:clamp(26px,4vw,36px);text-wrap:balance}
+.jan{background:var(--jan);border:2px solid;border-color:var(--luz) var(--sombra) var(--sombra) var(--luz);box-shadow:0 3px 0 #0005;margin-bottom:16px}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--mata);color:#fff;font-size:20px;padding:7px 12px;border-bottom:4px solid var(--barro)}.tit small{font:14px Tahoma,Verdana,sans-serif}
+.tit.clube{font-size:clamp(30px,6vw,44px);padding:10px 12px;border-bottom-width:8px}
+.corpo{padding:12px}.corpo>:first-child{margin-top:0}
+.duas{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.linha{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px;align-items:center}
+button,input{font:700 15px/1.2 Tahoma,Verdana,'Segoe UI',sans-serif;min-height:44px;color:var(--tinta)}
+button{cursor:pointer;background:linear-gradient(#f7f5ea,#d3cfbd);border:2px solid;border-color:var(--luz) var(--sombra) var(--sombra) var(--luz);outline:1px solid #5b584a;padding:7px 14px}
+button:disabled{cursor:default;color:#6d6a5c}button:not(:disabled):active,button[aria-pressed=true]{border-color:var(--sombra) var(--luz) var(--luz) var(--sombra)}
+button[aria-pressed=true]{background:var(--mata);color:#fff}
+button.sim{background:linear-gradient(#ffe978,#f2c81f);font-size:17px;padding-inline:26px}
+button:focus-visible,input:focus-visible{outline:3px solid #0b5fd0;outline-offset:1px}
+input{width:100%;font-size:16px;margin-top:4px;padding:8px 10px;background:#fff;border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra);border-radius:0}
+label,.rot{display:block;font-weight:700;margin-top:14px}.obs{font-size:14px;margin:4px 0}
+#campo{display:block;width:100%;max-height:74vh;background:var(--barro)}#campo text{font:700 13px Tahoma,Verdana,sans-serif;fill:#fff;text-anchor:middle}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 14px;align-items:start}
+h3{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;background:#cbc7b3;margin-top:12px;padding:4px 8px}h3 small{font:13px Tahoma,Verdana,sans-serif}
+.lista,.chave,.lances,.vivo{list-style:none;margin:0;padding:0}
+.lista li:nth-child(odd),.chave li:nth-child(odd),.vivo li:nth-child(odd),tbody tr:nth-child(odd){background:var(--luz)}.lista li,.chave li,.vivo li,tbody tr{background:var(--par)}
+.lista button{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:left;background:none;border:0;outline:0;padding:4px 8px}
+.lista button:not(:disabled):hover,.lista button:focus-visible{background:#bfe3c4}.lista button:disabled{opacity:.55}
+.lista b{font-size:24px}.lista small{display:block;font-weight:400;font-size:13px}
+.pos{font-size:13px;text-align:center;color:#fff;padding:3px 0}.GOL{background:#7a5a00}.ZAG{background:#1f4f96}.LAT{background:#0f6b70}.MEI{background:#2f6a1c}.ATA{background:#a52a1c}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{background:#cbc7b3;font-size:13px}th,td{padding:7px 5px;text-align:right}th:nth-child(2),td:nth-child(2){text-align:left}td:nth-child(2) svg{vertical-align:-4px;margin-right:6px}
+tr.eu td,.chave .eu,.vivo .eu{background:var(--gol)!important;font-weight:700}
+.chave li,.vivo li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;padding:7px 8px;align-items:center}.chave span:last-child,.placar span:last-child{text-align:right}
+.vivo li{font-size:14px}.vivo span:first-child{text-align:right}.vivo b{background:var(--mata);color:#fff;padding:2px 9px;font-variant-numeric:tabular-nums}.vivo .novo b{background:var(--gol);color:var(--tinta)}
+.recado{background:var(--gol);padding:9px 12px;font-weight:700}
+.duelo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}.duelo svg{width:clamp(64px,16vw,104px)}.nome{display:block;font-size:clamp(20px,4vw,28px);overflow-wrap:break-word}
+.forcas{display:grid;grid-template-columns:34px minmax(0,1fr) auto minmax(0,1fr) 34px;gap:6px 8px;align-items:center;margin:12px 0;font-weight:700}.forcas i{height:14px;background:#c6c2af;display:flex}.forcas i:nth-of-type(odd){justify-content:flex-end}.forcas i::before{content:"";width:var(--v);background:var(--mata)}.forcas span:nth-child(5n){text-align:right}
+.placar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);background:#10140f;color:#fff}.placar span{display:grid;align-content:center;padding:14px 12px;font-size:clamp(18px,4vw,34px);overflow-wrap:break-word;border-bottom:8px solid}.placar b{padding:10px 16px;font-size:clamp(44px,11vw,80px);font-weight:800;white-space:nowrap;color:var(--gol)}
+.tempo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:#10140f;color:#fff;padding:6px 12px 10px;font-weight:700}.tempo i{height:8px;background:#3a4237}.tempo i::before{content:"";display:block;height:100%;width:var(--v);background:var(--gol)}
+.lances{max-height:330px;overflow:auto;background:var(--luz);border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra)}.lances li{padding:7px 10px;border-bottom:1px solid #dcd8c6}.lances .gol{background:var(--gol);font-weight:700}
+.lista button[aria-pressed=true]{background:var(--gol);color:var(--tinta)}.reservas{list-style:none;margin:0;padding:0;display:grid;gap:6px}.reservas .pos{display:inline-block;width:42px;margin-right:9px;font-weight:700}.taca{display:block;width:130px;margin:0 auto 8px}
+footer{background:var(--mata);color:#fff;padding:14px max(16px,3vw);font-size:13px}footer p{max-width:100ch}a{color:var(--gol)}[hidden]{display:none!important}
+.duplo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px}.link{background:#fff;padding:10px;overflow-wrap:anywhere;font-weight:700;border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra)}.sozinho{color:#fff;margin:20px 0 12px}
+@media(max-width:760px){.duas{grid-template-columns:minmax(0,1fr);gap:0}#novo{padding-inline:10px}h1{font-size:22px;white-space:nowrap}}
+</style></head><body>
+<header><h1>Terrão FC</h1><span id="situacao"></span><button id="novo" hidden>Novo jogo</button></header>
+<main id="tela" aria-live="polite"><p>Carregando os elencos…</p></main>
+<footer id="creditos"><p>Fontes dos elencos: Wikipédia em português e em inglês (CC BY-SA 4.0), Wikidata e escalações do <a href="https://footballia.eu">Footballia</a> (1980 a 2002 e complemento até 2013); <a href="https://github.com/salimt/football-datasets">football-datasets</a>, com dados do Transfermarkt (2003 a 2013 e times sul-americanos de 2002 a 2025); <a href="https://github.com/henriquepgomide/caRtola">caRtola</a>, © 2016 Henrique Pinto Gomide, licença MIT (2014 a 2026). Campanhas: <a href="https://github.com/adaoduque/Brasileirao_Dataset">Brasileirao_Dataset</a>, de Adão Duque, CC BY 4.0.</p><p>As notas são calculadas para este jogo. Antes de 2014, e nos times de fora do Brasil, elas são estimadas, e alguns elencos estão incompletos. De 1980 a 2002, o ano de chegada ou saída de um jogador pode variar, e parte das posições foi estimada pelo número da camisa. Projeto de fãs, sem ligação com clubes, ligas ou atletas.</p></footer>
+<script src="motor.js"></script>
+<script src="config.js"></script>
+<script src="sala.js"></script>
+<script src="online.js"></script>
+<script>{
+const tela = document.getElementById('tela'), novo = document.getElementById('novo'), situacao = document.getElementById('situacao'), creditos = document.getElementById('creditos');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const NOME = { GOL:'Goleiros', ZAG:'Zagueiros', LAT:'Laterais', MEI:'Meias', ATA:'Atacantes' }, CHAVE = 'terrao-v1';
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let base, fora, J = null, relogio;
+const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas ficam escondidas até o campeonato acabar. Vale o que você sabe de futebol.' };
+const inicio = { fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
+const ix = () => J.eu || 0; // seu lugar em J.times: 0 sozinho, outro na sala online
+const eu = () => J.times[ix()];
+const cego = () => J.modo === 'Difícil' && J.fase !== 'fim';
+const salvar = () => { if (J.online || J.temp) return; try { localStorage.setItem(CHAVE, JSON.stringify(J)); } catch {} };
+const usados = () => new Set(J.times.flatMap(t => [...t.elenco, ...t.banco].map(c => c.chave)));
+const botoes = (ops, atual, acao, rot = o => o) => `<div class="linha">${ops.map(o => `<button data-a="${acao}" data-v="${o}" aria-pressed="${o === atual}">${rot(o)}</button>`).join('')}</div>`;
+
+// Cores de camisa de cada clube: corpo e detalhe
+const CORES = Object.fromEntries(`América-MG 0b7a3b 111111|América-RJ c8102e ffffff|Athletico-PR c8102e 111111|Atlético-GO c8102e 111111|Atlético-MG 111111 ffffff|Avaí 0a5cb8 ffffff|Bahia 0a5cb8 d5202b|Bangu ffffff d5202b|Botafogo 111111 ffffff|Bragantino ffffff 111111|CSA 0a4a9e ffffff|Ceará 111111 ffffff|Chapecoense 0b7a3b ffffff|Corinthians ffffff 111111|Coritiba ffffff 0b6b3a|Criciúma f5c400 111111|Cruzeiro 0a3fa0 ffffff|Cuiabá f5c400 0b6b3a|Figueirense 111111 ffffff|Flamengo c8102e 111111|Fluminense 7d1535 0b6b3a|Fortaleza 0a4a9e d5202b|Gama 0b7a3b ffffff|Goiás 0b7a3b ffffff|Grêmio 1b8fd6 111111|Guarani 0b7a3b ffffff|Inter de Limeira ffffff 111111|Internacional c8102e ffffff|Ipatinga 0b7a3b ffffff|Joinville d5202b 111111|Juventude 0b7a3b ffffff|Mirassol f5c400 0b6b3a|Náutico d5202b ffffff|Palmeiras 0b6b3a ffffff|Paraná 0a4a9e d5202b|Paysandu 58b5e8 ffffff|Ponte Preta ffffff 111111|Portuguesa d5202b 0b7a3b|Remo 0b2350 ffffff|Santa Cruz 111111 d5202b|Santo André 0a4a9e f5c400|Santos ffffff 111111|Sport c8102e 111111|São Caetano 0a4a9e d5202b|São Paulo ffffff d5202b|União São João 0b7a3b ffffff|Vasco 111111 ffffff|Vitória c8102e 111111|Atlético Nacional 0b7a3b ffffff|Banfield 0b7a3b ffffff|Boca Juniors 0b3a8c f5c400|Cerro Porteño 0a3fa0 d5202b|Danubio ffffff 111111|Deportivo Cali 0b7a3b ffffff|Estudiantes d5202b ffffff|Godoy Cruz 0a4a9e ffffff|Huracán ffffff d5202b|Independiente c8102e ffffff|Lanús 6d1230 ffffff|Nacional ffffff 0a3fa0|Newell's Old Boys c8102e 111111|Patronato d5202b 111111|Peñarol f5c400 111111|Racing Club 7cc4ee ffffff|River Plate ffffff d5202b|Rosario Central 0a3fa0 f5c400|San Lorenzo 0b2f7a c8102e|Talleres 0b2350 ffffff|Tigre 0a4a9e d5202b|Tucumán 7cc4ee ffffff|Vélez Sarsfield ffffff 0a3fa0|Unidos da Laje e07b1a 111111|Real Boteco f5c400 8a3b12|Dínamo do Morro 5a2d91 ffffff|Sereno FC 7cc4ee 0b2350|Lanterna Acesa 111111 f5c400|Estrela do Barro 8a3b12 ffffff|Bola Murcha EC 7a7a72 ffffff`
+  .split('|').map(x => { const [, n, a, b] = x.match(/^(.*) (\w{6}) (\w{6})$/); return [n, ['#' + a, '#' + b]]; }));
+const cores = n => CORES[n] || ['#b4532f', '#ffe14d'];
+const corTime = t => t.cor || (t.cpu ? cores(t.nome.replace(/ \d{4}$/, '')) : ['#b4532f', '#ffe14d']);
+const claro = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 150; };
+const letra = c => claro(c) ? '#1b1d17' : '#ffffff';
+const CORPO = 'M-11-20-25-10-19 2-13-2V22H13V-2L19 2 25-10 11-20Q0-11-11-20Z';
+const pano = ([a, b]) => `<path d="${CORPO}" fill="${a}"/><path d="M-11-20-25-10-19 2-13-2V-19ZM11-20 25-10 19 2 13-2V-19ZM-13 17H13V22H-13Z" fill="${b}"/><path d="M4-14 11-20 25-10 19 2 13-2V22H4Z" fill="#0002"/><path d="${CORPO}" fill="none" stroke="#0009" stroke-width="1.5"/>`;
+const camisa = (t, l = 22) => `<svg width="${l}" viewBox="-27 -22 54 46" aria-hidden="true">${pano(corTime(t))}</svg>`;
+const janela = (titulo, corpo, lado = '') => `<section class="jan"><div class="tit"><span>${titulo}</span>${lado ? `<small>${lado}</small>` : ''}</div><div class="corpo">${corpo}</div></section>`;
+const TACA = '<svg class="taca" viewBox="0 0 120 130" role="img" aria-label="Taça"><path d="M28 22H8Q8 60 40 64M92 22h20q0 38-32 42" fill="none" stroke="#c99700" stroke-width="8"/><path d="M26 10H94Q94 74 60 78 26 74 26 10Z" fill="#f2c81f"/><path d="M66 10H94Q94 74 60 78 72 60 66 10Z" fill="#c99700"/><path d="M53 76h14l4 24H49Z" fill="#dba90a"/><path d="M34 100h52v20H34Z" fill="#0d3b1e"/><path d="M38 18Q38 50 48 62" fill="none" stroke="#fff6c8" stroke-width="5" stroke-linecap="round"/></svg>';
+
+function campo(forma, elenco) {
+  const F = FORM[forma], linha = (n, y, m = 0) => Array.from({ length: n }, (_, i) => [m + (400 - 2*m) * (i + .5) / n, y]);
+  const L = { ATA: linha(F.n.ATA, 75), MEI: F.meio.flatMap((n, i) => linha(n, F.meio.length === 1 ? 205 : [245, 160][i])),
+    LAT: F.n.LAT ? [[50, 305], [350, 305]] : [], ZAG: linha(F.n.ZAG, 350, F.n.ZAG === 2 ? 100 : F.n.LAT ? 76 : 30), GOL: [[200, 450]] }; let s = '';
+  for (const p in L) { const l = elenco.filter(c => c.pos === p);
+    for (let i = 0; i < L[p].length; i++) { const c = l[i], [x, y] = L[p][i];
+      s += `<g transform="translate(${x} ${y})"><ellipse cx="7" cy="25" rx="20" ry="5" fill="#0005"/>${c ? pano(cores(c.clube)) : `<path d="${CORPO}" fill="#0002" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>`}<text y="9" ${c ? `style="fill:${letra(cores(c.clube)[0])};font-size:16px"` : ''}>${c && !cego() ? c.nota : p}</text>${c?.nat ? '<circle cx="21" cy="-17" r="9" fill="#ffe14d"/><text x="21" y="-12" style="fill:#1b1d17">!</text>' : ''}${c ? `<text y="40">${esc(c.nome.length > 13 ? c.nome.slice(0, 12) + '…' : c.nome)}</text>` : ''}</g>`; } }
+  return `<svg id="campo" viewBox="0 0 400 510" role="img" aria-label="Campo com ${elenco.length} de 11 jogadores"><g fill="#a14826"><path d="M0 60Q120 20 210 80T400 60V150Q260 190 150 140T0 170Z"/><path d="M0 330Q90 280 220 340T400 310V400Q300 450 170 400T0 430Z"/></g><g fill="none" stroke="#fff9" stroke-width="3"><path d="M12 12H388V498H12ZM12 255H388M110 12V80H290V12M110 498V420H290V498M160 12V34H240V12M160 498V476H240V498"/><circle cx="200" cy="255" r="48"/></g>${s}</svg>`;
+}
+const classif = ts => `<table><thead><tr><th></th><th>Time</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead><tbody>${tabela(ts).map((t, i) => `<tr class="${t === eu() ? 'eu' : ''}"><td>${i+1}</td><td>${camisa(t)}${esc(t.nome)}</td><td>${t.P}</td><td>${t.J}</td><td>${t.V}</td><td>${t.GP - t.GC}</td></tr>`).join('')}</tbody></table>`;
+const q = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
+const resumo = t => `${q(t.V, 'vitória', 'vitórias')}, ${q(t.E, 'empate', 'empates')} e ${q(t.D, 'derrota', 'derrotas')}, com ${q(t.GP, 'gol marcado', 'gols marcados')} e ${q(t.GC, 'sofrido', 'sofridos')}.`;
+const nomes = i => esc(J.times[i].nome);
+const meuGrupo = () => J.grupos.findIndex(g => g.includes(ix()));
+const fase = () => J.comp === 'liga' ? `Rodada ${J.rodada + 1} de ${J.cal.length}` : J.mata ? `${J.mata.nome}${J.mata.unico ? ', jogo único' : J.mata.ida ? ', jogo de volta' : ', jogo de ida'}` : `Grupo ${'ABCDEFGH'[meuGrupo()]}, rodada ${J.rodada + 1} de 6`;
+const chave = () => `<h3>${J.mata.nome} <small>${J.mata.ida ? 'placar da ida' : ''}</small></h3><ul class="chave">${J.mata.pares.map(([a, b], i) => `<li class="${a === ix() || b === ix() ? 'eu' : ''}"><span>${nomes(a)}</span><b>${J.mata.ida ? J.mata.ida[i].join(' x ') : 'x'}</b><span>${nomes(b)}</span></li>`).join('')}</ul>`;
+const painelGrupo = () => `<h3>Grupo ${'ABCDEFGH'[meuGrupo()]} <small>na fase de grupos</small></h3><ul class="chave">${J.finalGrupo.map((n, i) => `<li class="${n[1] ? 'eu' : ''}"><span>${i + 1}. ${esc(n[0])}</span><b>${n[2]} pts</b><span></span></li>`).join('')}</ul>`;
+const painel = () => J.comp === 'liga' ? classif(J.times) : J.mata ? chave() : `<h3>Grupo ${'ABCDEFGH'[meuGrupo()]} <small>dois passam</small></h3>${classif(J.grupos[meuGrupo()].map(i => J.times[i]))}`;
+const meuJogo = () => J.cal[J.rodada].find(p => p.includes(ix()));
+
+const minuto = p => p.min ?? (p.vistos >= p.ev.length ? (p.tempo + 1) * 45 : p.ev[p.vistos - 1]?.min || p.tempo * 45);
+const vistos = p => p.ev.filter(e => e.min <= minuto(p));
+const vivo = p => { if (!p.outros) return ''; const m = minuto(p), meu = J.grupos && !J.mata ? J.grupos[meuGrupo()] : [];
+  const l = J.cal[J.rodada].map(([a, b], i) => ({ a, b, g: p.outros[i]?.filter(e => e.min <= m) })).filter(x => x.g).sort((x, y) => meu.includes(y.a) - meu.includes(x.a));
+  return l.length ? janela('Outros jogos', `<ul class="vivo">${l.map(({ a, b, g }) => `<li class="${g.length && m < 90 && m - g.at(-1).min < 4 ? 'novo' : ''}"><span>${nomes(a)}</span><b>${conta(g, true)} x ${conta(g, false)}</b><span>${nomes(b)}</span></li>`).join('')}</ul>`, 'ao vivo') : ''; };
+const barra = (rot, a, b) => { const v = n => Math.max(4, Math.min(100, (n - 50) * 2)); return `<span>${a.toFixed(0)}</span><i style="--v:${v(a)}%"></i><span>${rot}</span><i style="--v:${v(b)}%"></i><span>${b.toFixed(0)}</span>`; };
+
+const NOMEPOS = { GOL:'goleiro', ZAG:'zagueiro', LAT:'lateral', MEI:'meia', ATA:'atacante' }, SETOR = { ZAG:'a zaga', LAT:'a lateral', MEI:'o meio', ATA:'o ataque' };
+let entra = null, revendo = null; // reserva que vai entrar; titular fora de posição que você está revendo
+const item = (c, acao, obs = '') => `<li><button data-a="${acao}" data-v="${c.chave}" aria-pressed="${c.chave === entra || c.chave === revendo}"><span class="pos ${c.pos}">${c.pos}</span><span>${esc(c.nome)}${obs ? `<small>${obs}</small>` : ''}</span>${cego() ? '' : `<b>${c.nota}</b>`}</button></li>`;
+const deslocado = c => c.nat ? `é ${NOMEPOS[c.nat]}, perde ${perda(c, c.pos)}% do overall` : '';
+const meuTime = () => { const t = eu(), r = t.banco.find(c => c.chave === entra), imp = t.elenco.filter(c => c.nat), f = imp.find(c => c.chave === revendo);
+  const saem = r ? t.elenco.filter(c => (c.pos === 'GOL') === (r.pos === 'GOL')).sort((a, b) => perda(r, a.pos) - perda(r, b.pos)) : [];
+  return janela('Meu time', `<span class="rot">Formação</span>${botoes(Object.keys(FORM), t.forma, 'mudar')}
+    ${imp.length ? `<div class="recado">${imp.map(c => `${esc(c.nome)} foi para ${SETOR[c.pos]}`).join('. ')}.</div><h3>Fora de posição <small>toque para escolher outro</small></h3><ul class="lista">${imp.map(c => item(c, 'fora', deslocado(c))).join('')}</ul>` : ''}
+    ${f ? `<h3>Quem vai para ${SETOR[f.pos]} no lugar de ${esc(f.nome)}?</h3><ul class="lista">${t.elenco.filter(c => c.pos !== 'GOL' && c.pos !== f.pos).sort((a, b) => perda(a, f.pos) + perda(f, a.pos) - perda(b, f.pos) - perda(f, b.pos)).map(c => item(c, 'desloca', [perda(c, f.pos) ? `perderia ${perda(c, f.pos)}%` : 'é a posição dele', perda(f, c.pos) ? `${esc(f.nome)} iria para ${SETOR[c.pos]}, perdendo ${perda(f, c.pos)}%` : ''].filter(Boolean).join('. '))).join('')}</ul>` : ''}
+    ${campo(t.forma, t.elenco)}
+    ${t.banco.length ? `<h3>Banco <small>toque em quem vai entrar</small></h3><ul class="lista">${t.banco.map(c => item(c, 'entra')).join('')}</ul>` : ''}
+    ${r ? `<h3>Quem sai para ${esc(r.nome)} entrar?</h3><ul class="lista">${saem.map(c => item(c, 'sai', [deslocado(c), perda(r, c.pos) ? `${esc(r.nome)} entraria de ${NOMEPOS[c.pos]}, perdendo ${perda(r, c.pos)}%` : ''].filter(Boolean).join('. '))).join('')}</ul>` : ''}`, cego() ? t.forma : `média ${geral(t)}`); };
+
+const seguir = (acao, rotulo) => J.online ? J.online(acao) : `<button class="sim" data-a="${acao}">${rotulo}</button>`;
+
+const TELAS = {
+  inicio: () => `<div class="duas"><section class="jan"><div class="tit clube"><span>Monte seu time e ganhe o terrão</span></div><div class="corpo">
+    <p>A cada vez sai um clube e um ano do Brasileirão. Você leva um jogador. Com 11 titulares e 5 reservas, começa a disputa.</p>
+    <label for="nome">Nome do seu time</label><input id="nome" maxlength="20" placeholder="Meu Time" value="${esc(J.nome)}">
+    <span class="rot">Campeonato</span>${botoes(Object.keys(COMPS), J.comp, 'comp', o => COMPS[o].nome)}<p class="obs">${COMPS[J.comp].dica}</p>
+    <span class="rot">Dificuldade</span>${botoes(Object.keys(MODOS), J.modo || 'Normal', 'modo')}<p class="obs">${MODOS[J.modo || 'Normal']}</p>
+    <span class="rot">Formação</span>${botoes(Object.keys(FORM), J.forma, 'forma')}<p class="obs">${FORM[J.forma].dica}. Dá para mudar antes de cada jogo e no intervalo.</p>
+    <div class="linha"><button class="sim" data-a="comecar">Começar a escolha</button></div></div></section>${janela('Formação ' + J.forma, campo(J.forma, []))}</div>`,
+  escolha: () => { const t = eu(), u = usados(), s = J.sorteio, [clube, ano] = s.chave.split('|'), [k1, k2] = cores(clube);
+    const cs = s.cartas.map((c, i) => ({ c, i, ok: cabe(t, c, u) })).sort((a, b) => b.ok - a.ok || a.c.nome.localeCompare(b.c.nome, 'pt'));
+    return `<div class="duas"><section class="jan"><div class="tit clube" style="background:${k1};color:${letra(k1)};border-color:${k2}"><span>${esc(clube)} ${ano}</span></div><div class="corpo">
+    <div class="linha"><button data-a="trocar" ${J.trocas ? '' : 'disabled'}>Sortear outro (${J.trocas})</button></div>
+    ${J.aviso ? `<p class="obs">${esc(J.aviso)}</p>` : ''}
+    <div class="grade">${Object.keys(NOME).map(p => { const g = cs.filter(x => x.c.pos === p), n = vagas(t, p); return g.length ? `<div><h3>${NOME[p]} <small>${n ? `${n} ${n === 1 ? 'vaga' : 'vagas'}` : noBanco(t) ? 'só no banco' : 'completo'}</small></h3><ul class="lista">${g.map(({ c, i, ok }) => `<li><button data-a="pegar" data-v="${i}" ${ok ? '' : 'disabled'}><span class="pos ${c.pos}">${c.pos}</span><span>${esc(c.nome)}${ok ? '' : `<small>${u.has(c.chave) ? 'já escolhido' : 'sem vaga'}</small>`}</span>${cego() ? '' : `<b>${c.nota}</b>`}</button></li>`).join('')}</ul></div>` : ''; }).join('')}</div></div></section><div>${janela(esc(t.nome), campo(t.forma, t.elenco), `${t.elenco.length} de 11, ${t.forma}`)}${janela('Banco', t.banco.length ? `<ul class="reservas">${t.banco.map(c => `<li><span class="pos ${c.pos}">${c.pos}</span>${esc(c.nome)}</li>`).join('')}</ul>` : '<p>Quem não tiver vaga no time vem para cá. Vale qualquer posição.</p>', `${t.banco.length} de ${BANCO}`)}</div></div>`; },
+  rodada: () => { const [a, b] = meuJogo(), r = J.times[a === ix() ? b : a], t = eu(), f = forca(t), g = forca(r), A = J.times[a], B = J.times[b];
+    return `<div class="duas"><div>${J.recado ? `<p class="recado">${esc(J.recado)}</p>` : ''}${janela(fase(), `<div class="duelo"><div>${camisa(A, 100)}<span class="nome">${esc(A.nome)}</span></div><b>x</b><div>${camisa(B, 100)}<span class="nome">${esc(B.nome)}</span></div></div>
+    ${cego() ? '' : `<div class="forcas">${barra('Ataque', forca(A).atq, forca(B).atq)}${barra('Defesa', forca(A).def, forca(B).def)}</div>`}
+    <p>${r.cpu ? `${esc(r.nome)} costuma jogar no estilo <b>${r.estilo}</b>, mas às vezes muda.` : `O estilo de ${esc(r.nome)} é segredo até o intervalo.`}</p>
+    <span class="rot">Seu estilo</span>${botoes(ESTILOS, t.estilo, 'estilo')}
+    <div class="linha">${seguir('jogar', 'Jogar')}</div>`, J.mata?.unico ? 'campo neutro' : a === ix() ? 'em casa' : 'fora de casa')}
+    ${J.ultimos ? janela('Rodada anterior', `<ul class="lances">${J.ultimos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div><div>${janela(COMPS[J.comp].nome, painel())}${meuTime()}</div></div>`; },
+  jogo: () => { const p = J.jogo, A = J.times[p.a], B = J.times[p.b], v = vistos(p), m = minuto(p), fim = m >= (p.tempo + 1) * 45;
+    const adv = p.a === ix() ? p.estB : p.estA, vendo = p.a !== ix() && p.b !== ix();
+    const i = J.mata?.ida ? J.mata.pares.findIndex(x => x === J.mata.pares.find(y => y[0] === p.b && y[1] === p.a)) : -1, ag = i < 0 ? null : [J.mata.ida[i][1] + conta(v, true), J.mata.ida[i][0] + conta(v, false)];
+    return `<div class="duas"><div><section class="jan"><div class="placar"><span style="border-color:${corTime(A)[0]}">${esc(A.nome)}</span><b>${conta(v, true)} x ${conta(v, false)}</b><span style="border-color:${corTime(B)[0]}">${esc(B.nome)}</span></div>
+    <div class="tempo"><span id="min">${m}'</span><i id="barra" style="--v:${m / .9}%"></i></div><div class="corpo">
+    ${ag ? `<p>Placar agregado: ${ag[0]} x ${ag[1]}. Empate leva aos pênaltis.</p>` : J.mata?.unico ? '<p>Final em jogo único. Empate leva aos pênaltis.</p>' : ''}
+    ${vendo ? '<p>Você está assistindo.</p>' : ''}${!fim ? J.online ? '' : '<div class="linha"><button data-a="pular">Pular lances</button></div>' : p.tempo === 0 ? vendo ? '<h2>Intervalo</h2>' : `<h2>Intervalo</h2><p>${esc(J.times[p.a === ix() ? p.b : p.a].nome)} está jogando no estilo <b>${adv}</b>. Quer mudar o seu estilo ou mexer no time?</p>${botoes(ESTILOS, eu().estilo, 'estilo')}<div class="linha">${seguir('segundo', 'Segundo tempo')}</div>` : `<div class="linha">${seguir('encerrar', 'Fim de jogo, continuar')}</div>`}
+    <ul class="lances">${v.map(e => `<li class="${e.gol ? 'gol' : ''}">${e.min}' ${e.gol ? `Gol do ${esc((e.casa ? A : B).nome)}! ${esc(e.quem)}` : `${esc(e.quem)} finaliza e ${esc(e.goleiro)} defende`}</li>`).reverse().join('') || '<li>Bola rolando.</li>'}</ul></div></section></div><div>${fim && p.tempo === 0 && !vendo ? meuTime() : ''}${vivo(p)}</div></div>`; },
+  fim: () => { const t = eu(), copa = J.comp !== 'liga', tb = copa ? null : tabela(J.times), l = copa ? 0 : tb.indexOf(t) + 1, g = copa ? J.campeao === ix() : l === 1;
+    const titulo = g ? `${esc(t.nome)} é campeão${copa ? ` da ${COMPS[J.comp].nome}` : ''}!` : copa ? `${esc(t.nome)} caiu ${J.caiu}` : `${esc(t.nome)} terminou em ${l}º`;
+    return `<div class="duas"><div>${janela(COMPS[J.comp].nome, `${g ? TACA : ''}<h2>${titulo}</h2>${copa && J.recado ? `<p>${esc(J.recado)}</p>` : ''}<p>${resumo(t)}${g ? '' : ` O título ficou com ${copa ? nomes(J.campeao) : esc(tb[0].nome)}.`}</p><div class="linha">${seguir('novo', 'Jogar de novo')}</div>${copa ? J.grupos ? painelGrupo() : '' : classif(J.times)}`)}</div>${janela(esc(t.nome), campo(t.forma, t.elenco), `média ${geral(t)}`)}</div>`; },
+};
+
+function mostrar(topo) {
+  clearTimeout(relogio); const foco = document.activeElement?.dataset;
+  tela.innerHTML = TELAS[J.fase](); novo.hidden = J.fase === 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
+  situacao.textContent = J.situacao !== undefined ? J.situacao : J.fase === 'inicio' ? '' : (J.fase === 'escolha' ? `Escolha ${eu().elenco.length + eu().banco.length + 1} de ${11 + BANCO}, ` : J.fase === 'fim' ? '' : `${fase()}, `) + COMPS[J.comp].nome;
+  if (topo) scrollTo(0, 0); else if (foco?.a) tela.querySelector(`[data-a="${foco.a}"]${foco.v ? `[data-v="${foco.v}"]` : ''}`)?.focus({ preventScroll: true });
+  if (!J.online && J.fase === 'jogo' && minuto(J.jogo) < (J.jogo.tempo + 1) * 45) relogio = setTimeout(tique, topo ? 500 : 140);
+}
+// Um minuto de jogo. Só redesenha a tela quando acontece alguma coisa.
+function tique() {
+  const p = J.jogo, fim = (p.tempo + 1) * 45, meu = marcar(calmo ? fim : minuto(p) + 1);
+  if (p.min < fim) { clearTimeout(relogio); relogio = setTimeout(tique, meu.some(e => e.gol) ? 1300 : meu.length ? 500 : 140); }
+}
+// Põe o relógio no minuto dado. Devolve os lances do seu jogo desde a última marca.
+function marcar(min) {
+  const p = J.jogo, antes = minuto(p), novo = e => e.min > antes && e.min <= min; p.min = min;
+  const meu = p.ev.filter(novo);
+  if (meu.length || min >= (p.tempo + 1) * 45 || p.outros?.some(o => o?.some(e => novo(e) || novo({ min: e.min + 4 })))) mostrar();
+  else { document.getElementById('min').textContent = min + "'"; document.getElementById('barra').style.setProperty('--v', min / .9 + '%'); }
+  return meu;
+}
+const estiloCpu = t => Math.random() < .7 ? t.estilo : sorteia(ESTILOS);
+const meio = tempo => { const p = J.jogo; return meioTempo({ ...J.times[p.a], estilo: p.a ? p.estA : eu().estilo }, { ...J.times[p.b], estilo: p.b ? p.estB : eu().estilo }, tempo, J.mata?.unico); };
+
+const ACOES = {
+  comp: v => { J.comp = v; mostrar(); },
+  modo: v => { J.modo = v; mostrar(); },
+  forma: v => { J.forma = v; mostrar(); },
+  estilo: v => { eu().estilo = v; mostrar(); },
+  mudar: v => { entra = null; mudarForma(eu(), v); revendo = eu().elenco.find(c => c.nat)?.chave || null; mostrar(); },
+  fora: v => { entra = null; revendo = revendo === v ? null : v; mostrar(); },
+  desloca: v => { trocarPosicao(eu(), revendo, v); revendo = null; mostrar(); },
+  entra: v => { revendo = null; entra = entra === v ? null : v; mostrar(); },
+  sai: v => { substituir(eu(), v, entra); entra = null; mostrar(); },
+  comecar: () => {
+    const formas = Object.keys(FORM);
+    J = { fase:'escolha', comp:J.comp, modo:J.modo, trocas:3, rodada:0, cal: calendario(8), aviso:'', ultimos:null, jogo:null,
+      times: [novoTime(J.nome.trim() || 'Meu Time', J.forma, J.estilo, false), ...(J.comp !== 'liga' ? [] : CPUS).map(n => novoTime(n, sorteia(formas), sorteia(ESTILOS), true))] };
+    J.sorteio = sortearElenco(base, eu(), usados()); mostrar(true);
+  },
+  trocar: () => { J.trocas--; J.sorteio = sortearElenco(base, eu(), usados(), J.sorteio.chave); mostrar(true); },
+  pegar: v => {
+    const u = usados(), c = J.sorteio.cartas[v]; contratar(eu(), c); u.add(c.chave);
+    const r = J.times.slice(1).map(t => [t, escolhaCpu(base, t, u)]).filter(x => x[1]).sort((a, b) => b[1].nota - a[1].nota)[0];
+    J.aviso = !r ? '' : `${r[0].nome} levou ${r[1].nome} (${r[1].clube} ${r[1].ano}${cego() ? '' : `, nota ${r[1].nota}`}).`;
+    if (eu().elenco.length + eu().banco.length === 11 + BANCO) { J.fase = 'rodada'; J.sorteio = null; if (J.comp !== 'liga') iniciarCopa(J, base, fora); } else J.sorteio = sortearElenco(base, eu(), u);
+    mostrar(true);
+  },
+  jogar: () => { entra = revendo = null; const [a, b] = meuJogo(); J.jogo = { a, b, tempo:0, min:0, estA: estiloCpu(J.times[a]), estB: estiloCpu(J.times[b]) }; J.jogo.ev = meio(0);
+    J.jogo.outros = J.cal[J.rodada].map(([x, y]) => x === a ? null : [0, 1].flatMap(m => meioTempo(J.times[x], J.times[y], m, J.mata?.unico)).filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol }))); J.fase = 'jogo'; mostrar(true); },
+  pular: () => { J.jogo.min = (J.jogo.tempo + 1) * 45; mostrar(); },
+  segundo: () => { entra = revendo = null; const p = J.jogo; p.tempo = 1; p.min = 45; p.ev.push(...meio(1)); mostrar(true); },
+  encerrar: () => {
+    const p = J.jogo;
+    const jogos = J.cal[J.rodada], pl = jogos.map(([a, b], i) => { const A = J.times[a], B = J.times[b];
+      if (a !== p.a && !p.outros) return jogoCpu(A, B, J.mata?.unico);
+      const ev = a === p.a ? p.ev : p.outros[i], g = [conta(ev, true), conta(ev, false)]; computar(A, B, ...g); return g; });
+    const meus = J.grupos && !J.mata ? J.grupos[meuGrupo()] : null;
+    J.ultimos = jogos.map(([a, b], i) => [a, `${J.times[a].nome} ${pl[i].join(' x ')} ${J.times[b].nome}`]).filter(x => !meus || meus.includes(x[0])).map(x => x[1]);
+    if (meus) J.finalGrupo = tabela(meus.map(i => J.times[i])).map(t => [t.nome, !t.cpu, t.P]);
+    J.jogo = null; let fim = avancar(J, pl);
+    if (J.caiu && !fim) { terminar(J); fim = true; }
+    J.fase = fim ? 'fim' : 'rodada'; mostrar(true);
+  },
+  novo: () => { J = { ...inicio, comp: J.comp, modo: J.modo || 'Normal', nome: eu().nome, forma: eu().forma }; mostrar(true); },
+};
+tela.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACOES[b.dataset.a](b.dataset.v); });
+tela.addEventListener('input', e => { if (e.target.id === 'nome') { J.nome = e.target.value; salvar(); } });
+let certeza; novo.onclick = () => { // segundo toque confirma
+  if (J.online) return ACOES.sair();
+  if (novo.textContent !== 'Novo jogo' || J.fase === 'fim') { clearTimeout(certeza); novo.textContent = 'Novo jogo'; return ACOES.novo(); }
+  novo.textContent = 'Apagar este jogo?'; certeza = setTimeout(() => novo.textContent = 'Novo jogo', 3000); };
+
+Promise.all(['elencos.json', 'continente.json'].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }))).then(d => {
+  [base, fora] = d;
+  try { J = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+  const velho = s => { if (s && !s.comp) s.comp = 'liga'; // jogos salvos antes das copas
+    s?.times?.forEach(t => { if (!t.banco) { t.banco = []; if (!FORM[t.forma].n.LAT) t.elenco.forEach(c => { if (c.pos === 'LAT') c.pos = 'MEI'; }); } }); // e antes do banco de reservas 
+    s?.times?.[0].elenco.forEach(c => escalar(c, c.pos)); return s; }; // refaz a perda de quem está fora de posição
+  // online.js só existe no site: acrescenta a sala com amigos
+  window.TerraoOnline?.({ TELAS, ACOES, base, fora, janela, camisa, campo, botoes, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
+  const ligar = s => { if (J?.online) return; J = window.TERRAO ? { ...inicio, temp: true } : velho(s?.fase ? s : J?.fase ? J : { ...inicio }); mostrar(); };
+  const h = window.claude?.hot; h?.snapshot?.(() => J); h?.ready ? h.ready(ligar) : ligar(h?.data);
+}).catch(() => { tela.innerHTML = '<p>Não consegui carregar os elencos. Recarregue a página.</p>'; });
+}</script></body></html>

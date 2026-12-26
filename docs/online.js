@@ -1,0 +1,158 @@
+// Sala com amigos: cria, entra e mantém a tela igual ao que está guardado no banco.
+window.TerraoOnline = T => {
+  const { TELAS, ACOES, base, fora, janela, camisa, campo, botoes, esc } = T, CFG = window.TERRAO, GUARDA = 'terrao-sala';
+  let eu = null;     // { codigo, id, segredo }
+  let st = null;     // { E, passo, versao, jogs, sumidos, dif }
+  let meu = null;    // { n, time, sorteio, trocas, pronto }: o que você está mexendo agora
+  let erro = '', aviso = '', nomeEntrada = '', semRede = false, fila = Promise.resolve(), sujo = false, passando = false, desenho = '', vez = 0;
+  const ERROS = { nao_existe:'Não achei essa sala. Confira o código.', comecou:'Esse campeonato já começou. Peça para o dono abrir outro.', cheia:'A sala já tem 32 pessoas.', lotado:'Muitas salas abertas agora. Tente mais tarde.', fora:'Você não está mais nesta sala.' };
+  const rpc = async (nome, corpo) => { const r = await fetch(`${CFG.url}/rest/v1/rpc/terrao_${nome}`, { method:'POST', headers:{ 'content-type':'application/json', apikey: CFG.chave }, body: JSON.stringify(corpo) }); if (!r.ok) throw Error(r.status); return r.json(); };
+  const quem = () => ({ p_codigo: eu.codigo, p_id: eu.id, p_segredo: eu.segredo });
+  const agora = () => Date.now() + st.dif;
+  const nome = id => st.jogs.find(j => j.id === id)?.nome || '?';
+  const lista = l => l.length > 3 ? `${l.slice(0, 3).join(', ')} e mais ${l.length - 3}` : l.join(', ').replace(/, ([^,]*)$/, ' e $1');
+  const guardar = () => { try { eu ? localStorage.setItem(GUARDA, JSON.stringify(eu)) : localStorage.removeItem(GUARDA); } catch {} };
+
+  const dados = () => ({ n: meu.n, ...fecharTime(meu.time), k: [...meu.time.elenco, ...meu.time.banco].map(c => c.chave), sorteio: meu.sorteio?.chave || null, trocas: meu.trocas, pronto: meu.pronto || null });
+  const jogs = () => meu ? st.jogs.map(j => j.id === eu.id ? { ...j, dados: dados() } : j) : st.jogs; // o seu vem daqui, que é mais novo
+  const usados = () => new Set(st.jogs.filter(j => j.dados?.n === st.E.n).flatMap(j => j.dados.k).concat(meu ? dados().k : []));
+  const sortear = menos => { meu.sorteio = sortearElenco(base, meu.time, usados(), menos); };
+  const inicioDados = () => ({ n: st.E.n, time: novoTime(nome(eu.id), '4-3-3', 'Posse', false), trocas: 3 });
+
+  function carregarMeu() {
+    const j = st.jogs.find(j => j.id === eu.id), d = j.dados, t = st.E.S?.times.find(t => t.h === eu.id);
+    if (d?.n === st.E.n && !(t?.pad && !completo(d, st.E.n))) {
+      meu = { n: d.n, time: abrirTime(d, j.nome, false, base, fora), trocas: d.trocas, pronto: d.pronto };
+      if (d.sorteio) { const [clube, ano] = d.sorteio.split('|'), k = `${clube}|${ano}`; if (base[k]) meu.sorteio = { chave: k, cartas: base[k].map(l => carta(k, l)) }; }
+    } else if (t?.pad) meu = { n: st.E.n, time: abrirTime(t.pad, j.nome, false, base, fora), trocas: 0 };
+    else meu = inicioDados();
+  }
+  // Gravações vão uma por vez, na ordem dos toques: assim uma antiga nunca passa por cima de uma nova.
+  const naFila = f => fila = fila.then(f).catch(console.error);
+  function enviar() {
+    if (sujo) return; sujo = true; const minha = eu;
+    naFila(async () => { while (sujo && eu === minha) { sujo = false; try { await rpc('gravar', { ...quem(), p_dados: dados() }); semRede = false; } catch { sujo = true; semRede = true; contar(); await new Promise(r => setTimeout(r, 2000)); } } puxar(); });
+  }
+  let puxando = false;
+  async function puxar() {
+    if (!eu || puxando) return; puxando = true; const minha = eu;
+    try {
+      const t0 = Date.now(), r = await rpc('ler', { ...quem(), p_versao: st?.versao ?? -1 }), t1 = Date.now(); if (eu !== minha) return;
+      if (r.erro) { erro = ERROS[r.erro]; return sair(); }
+      const antes = st; st = { ...(st || {}), versao: r.versao, sumidos: r.sumidos, dif: r.agora - (t0 + t1) / 2 }; semRede = false;
+      if (r.estado && r.passo >= (antes?.passo ?? 0)) {
+        if (antes?.E?.fase === 'escolha' && antes.E.n === r.estado.n) r.jogadores.forEach(j => { const v = antes.jogs.find(x => x.id === j.id); if (j.id !== eu.id && j.dados.n === r.estado.n && j.dados.k.length > (v?.dados?.n === j.dados.n ? v.dados.k.length : 0)) { const c = acharCarta(j.dados.k.find(k => !v?.dados?.k?.includes(k)) || j.dados.k[0], base, fora); aviso = `${j.nome} levou ${c.nome} (${c.clube} ${c.ano}).`; } });
+        Object.assign(st, { E: r.estado, passo: r.passo, jogs: r.jogadores });
+        if (!meu || meu.n !== st.E.n || (st.E.S && antes?.E?.fase === 'escolha')) { carregarMeu(); aviso = ''; }
+      }
+      if (st.E.fase === 'escolha' && !completo(dados(), st.E.n) && !(meu.sorteio && meu.sorteio.cartas.some(c => cabe(meu.time, c, usados())))) { if (meu.sorteio) aviso = 'Levaram todos os que serviam. Saiu outro time.'; sortear(); enviar(); }
+      ver(); passar();
+    } catch (e) { semRede = true; if (!(e instanceof TypeError) && !/^\d+$/.test(e.message)) console.error(e); ver(); } finally { puxando = false; }
+  }
+  // Qualquer aparelho pode passar a sala adiante; o banco aceita só o primeiro.
+  async function passar() {
+    if (passando || !st?.E) return; const passo = st.passo, prox = () => proximoPasso(st.E, jogs(), st.sumidos, agora(), base, fora);
+    if (!prox()) return; passando = true;
+    try {
+      if (st.E.dono !== eu.id) { await new Promise(r => setTimeout(r, 300 + Math.random() * 900)); if (!eu || st.passo !== passo) return; }
+      const novo = prox(); if (novo) await rpc('avancar', { ...quem(), p_passo: passo, p_estado: novo });
+    } catch { semRede = true; } finally { passando = false; }
+    puxar();
+  }
+  // Ordem do dono da sala: espera a anterior terminar e parte sempre do estado que o banco tem agora.
+  const recarregar = async () => { while (puxando) await new Promise(r => setTimeout(r, 40)); if (eu && st) { st.versao = -1; await puxar(); } };
+  const mandar = (fase, f) => naFila(async () => { for (let i = 0; i < 4 && eu && st.E.fase === fase; i++) {
+    let r = {}; try { r = await rpc('avancar', { ...quem(), p_passo: st.passo, p_estado: f(st.E) }); } catch { semRede = true; contar(); }
+    await recarregar(); if (r.ok) return; } });
+
+  // Monta o J que as telas do jogo já sabem desenhar, do seu ponto de vista.
+  function ver() {
+    if (!st?.E) return; const E = st.E, js = jogs(), comum = { online: botao, comp: E.cfg.comp, modo: E.cfg.modo, trocas: meu.trocas, aviso, cal: [], situacao: `Sala ${eu.codigo}` };
+    let J, topo = false;
+    if (E.fase === 'sala') J = { ...comum, fase: 'sala', times: [meu.time], eu: 0 };
+    else if (E.fase === 'escolha') { const pronto = completo(dados(), E.n);
+      J = { ...comum, fase: pronto ? 'espera' : 'escolha', times: js.map(j => j.id === eu.id ? meu.time : { elenco: (j.dados?.n === E.n ? j.dados.k : []).map(chave => ({ chave })), banco: [] }), eu: js.findIndex(j => j.id === eu.id), sorteio: meu.sorteio, situacao: `Escolha ${Math.min(GRUPO, dados().k.length + 1)} de ${GRUPO}, sala ${eu.codigo}` };
+    } else {
+      const S = abrirSala(E, js, base, fora), i = S.times.findIndex(t => t.h === eu.id); if (i < 0) return; meu.time.cor = S.times[i].cor; PONTOS.forEach(k => { meu.time[k] = S.times[i][k]; }); S.times[i] = meu.time;
+      const meus = S.finais?.find(g => g.some(x => x[0] === i)), rod = S.cal[S.rodada], em = rod && rod.some(p => p.includes(i)), g = S.grupos && !S.mata && S.grupos.find(g => g.includes(i));
+      J = { ...comum, ...S, fase: E.fase, eu: i, recado: S.avisos?.[i] || '', caiu: S.quedas?.[i]?.[0], finalGrupo: meus?.map(([x, P]) => [S.times[x].nome, x === i, P]), ultimos: E.ult && E.ult.filter(([a]) => !g || g.includes(a)).map(([a, b, x, y]) => `${S.times[a].nome} ${x} x ${y} ${S.times[b].nome}`) };
+      if (E.fase === 'fim') { J.recado = S.quedas?.[i]?.[1] || ''; }
+      if (E.fase === 'rodada' && !em) J.fase = 'plateia';
+      if (E.fase === 'jogo') { let k = rod.findIndex(p => p.includes(i)); if (k < 0) k = rod.findIndex(p => p.some(x => S.times[x].h)); const [a, b] = rod[k]; J.jogo = { a, b, tempo: E.jogo.tempo, min: minutoDe(E.jogo, agora()), ev: E.jogo.ev[k], outros: E.jogo.ev.map((e, x) => x === k ? null : e), estA: E.jogo.est[k][0], estB: E.jogo.est[k][1] }; }
+      J.situacao = `${J.comp === 'liga' ? `Rodada ${Math.min(S.rodada + 1, S.cal.length)} de ${S.cal.length}` : COMPS[J.comp].nome}, sala ${eu.codigo}`;
+    }
+    const tela = `${E.n}${J.fase}${st.passo}${J.fase === 'escolha' ? dados().k.length : ''}`; topo = tela !== desenho; desenho = tela;
+    T.J = J; T.mostrar(topo); T.novo.hidden = false; T.novo.textContent = 'Sair'; contar();
+  }
+  const prazoAtual = () => st.E.fase === 'rodada' ? st.E.prazo : st.E.fase === 'jogo' && !st.E.jogo.tempo ? st.E.jogo.ini + TEMPO.meio + TEMPO.intervalo : null;
+  const contar = () => { const e = document.getElementById('conta'), p = st?.E && prazoAtual(); if (e && p) e.textContent = Math.max(0, Math.ceil((p - agora()) / 1000)); const r = document.getElementById('rede'); if (r) r.hidden = !semRede; };
+  const marca = () => `${st.E.n}-${st.E.S.rodada}${st.E.fase === 'rodada' ? 'a' : 'b'}`;
+  function espera() { const f = faltam(st.E, jogs(), st.sumidos).filter(h => h !== eu.id).map(nome); return `<p class="obs">${f.length ? `Esperando ${esc(lista(f))}. ` : ''}Começa sozinho em <b id="conta"></b> segundos.</p>`; }
+  // Substitui os botões de seguir do jogo sozinho.
+  function botao(acao) {
+    if (acao === 'encerrar') return '<p>Fim de jogo. A próxima etapa já vem.</p>';
+    if (acao === 'novo') return st.E.dono === eu.id ? '<button class="sim" data-a="outra">Outro campeonato com a turma</button>' : `<p>${esc(nome(st.E.dono))} pode abrir outro campeonato nesta mesma sala.</p>`;
+    const ok = meu.pronto === marca(); return `<button class="sim" data-a="pronto" aria-pressed="${ok}">${ok ? 'Pronto! Toque para mexer mais' : 'Estou pronto'}</button>${espera()}`;
+  }
+  const rede = '<p id="rede" class="recado" hidden>Sem conexão. Tentando de novo...</p>';
+  const comRede = f => () => rede + f();
+
+  const inicioSolo = TELAS.inicio;
+  TELAS.inicio = () => `<section class="jan"><div class="tit clube"><span>Jogar com amigos</span></div><div class="corpo">${erro ? `<p class="recado">${esc(erro)}</p>` : ''}
+    <p>Crie uma sala e mande o link, ou entre com o código de um amigo. Todos jogam ao mesmo tempo, cada um no seu aparelho.</p>
+    <label for="nomeSala">Seu nome ou o do seu time</label><input id="nomeSala" maxlength="20" autocomplete="nickname" value="${esc(nomeEntrada)}">
+    <div class="duplo"><div><label for="codigo">Código da sala</label><input id="codigo" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(convite())}"><div class="linha"><button class="sim" data-a="entrar">Entrar na sala</button></div></div>
+    <div><span class="rot">Ainda não tem sala?</span><div class="linha"><button data-a="criar">Criar uma sala</button></div></div></div></div></section>
+    <h2 class="sozinho">Ou jogue sozinho</h2>${salvo() ? '<div class="linha"><button class="sim" data-a="continuar">Continuar meu jogo sozinho</button></div>' : ''}${inicioSolo()}`;
+  const convite = () => /^#[A-Za-z0-9]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '';
+  const link = () => `${location.origin}${location.pathname}#${eu.codigo}`;
+  TELAS.sala = comRede(() => { const E = st.E, dono = E.dono === eu.id, t = meu.time;
+    return `<div class="duas"><div>${janela(`Sala ${eu.codigo}`, `<p>Mande este link para os amigos:</p><p class="link">${esc(link())}</p><div class="linha"><button class="sim" data-a="copiar">${vez ? 'Link copiado' : 'Copiar o link'}</button></div>
+      <h3>Na sala <small>${st.jogs.length} de 32</small></h3><ul class="reservas">${st.jogs.map(j => `<li>${esc(j.nome)}${j.id === E.dono ? ' (dono da sala)' : ''}${j.id === eu.id ? ', você' : ''}${st.sumidos.includes(j.id) ? ', ausente' : ''}</li>`).join('')}</ul>`)}
+      ${janela('Campeonato', `${dono ? botoes(Object.keys(COMPS), E.cfg.comp, 'cfgcomp', o => COMPS[o].nome) : `<p><b>${COMPS[E.cfg.comp].nome}</b>, escolhido por ${esc(nome(E.dono))}.</p>`}<p class="obs">${DICAS[E.cfg.comp]}</p>
+      <span class="rot">Dificuldade</span>${dono ? botoes(['Normal', 'Difícil'], E.cfg.modo, 'cfgmodo') : `<p><b>${E.cfg.modo}</b></p>`}<p class="obs">${E.cfg.modo === 'Normal' ? 'Todos veem a nota de cada jogador.' : 'As notas ficam escondidas até o fim.'}</p>
+      ${dono ? '<div class="linha"><button class="sim" data-a="comecarSala">Começar para todos</button></div>' : `<p>Esperando ${esc(nome(E.dono))} começar.</p>`}`)}</div>
+      ${janela('Sua formação', `${botoes(Object.keys(FORM), t.forma, 'minhaForma')}<p class="obs">${FORM[t.forma].dica}. Dá para mudar durante o campeonato.</p>${campo(t.forma, [])}`)}</div>`; });
+  const DICAS = { liga: 'Pontos corridos. Com menos de 8 pessoas, o computador completa a tabela. Até 10 times, ida e volta; acima disso, só um turno.', nacional: 'Mata-mata com times históricos do Brasil completando as vagas: 16 times, ou 32 se passar de 16 pessoas.', continental: 'Formato da Libertadores: 8 grupos e depois mata-mata, com 32 times. Os históricos completam as vagas.' };
+  TELAS.escolha = comRede(TELAS.escolha); TELAS.rodada = comRede(TELAS.rodada); TELAS.jogo = comRede(TELAS.jogo); TELAS.fim = comRede(TELAS.fim);
+  TELAS.espera = comRede(() => { const E = st.E, l = st.jogs.map(j => [j, j.dados?.n === E.n ? j.dados.k.length : 0]), pode = E.dono === eu.id || agora() - E.desde > 300000;
+    return `<div class="duas">${janela('Seu time está pronto', `<p>O campeonato começa quando todos terminarem de escolher.</p><table><thead><tr><th></th><th>Quem</th><th>Escolhidos</th></tr></thead><tbody>${l.map(([j, n], i) => `<tr class="${j.id === eu.id ? 'eu' : ''}"><td>${i + 1}</td><td>${esc(j.nome)}${st.sumidos.includes(j.id) ? ' (ausente)' : ''}</td><td>${n} de ${GRUPO}</td></tr>`).join('')}</tbody></table>
+      ${pode ? '<div class="linha"><button data-a="completar">Começar sem esperar</button></div><p class="obs">O computador completa o time de quem não terminou.</p>' : ''}`)}${janela(esc(meu.time.nome), campo(meu.time.forma, meu.time.elenco))}</div>`; });
+  TELAS.plateia = comRede(() => { const J = T.J; return `<div class="duas"><div>${janela('Você está fora', `<h2>Você caiu ${J.caiu}</h2><p>${esc(st.E.S.quedas[J.eu]?.[1] || '')}</p><p>Fique para ver os amigos jogarem.</p>${espera()}`)}</div>${janela(COMPS[J.comp].nome, `<h3>${J.mata.nome}</h3><ul class="chave">${J.mata.pares.map(([a, b], i) => `<li><span>${esc(J.times[a].nome)}</span><b>${J.mata.ida ? J.mata.ida[i].join(' x ') : 'x'}</b><span>${esc(J.times[b].nome)}</span></li>`).join('')}</ul>`)}</div>`; });
+
+  function sair() { eu = st = meu = null; guardar(); desenho = ''; history.replaceState(null, '', location.pathname); T.J = solo(); T.novo.textContent = 'Novo jogo'; T.mostrar(true); }
+  const salvo = () => { try { const j = JSON.parse(localStorage.getItem('terrao-v1')); return j?.fase && j.fase !== 'inicio' && j.fase !== 'fim' ? j : null; } catch { return null; } };
+  const solo = () => ({ fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse', temp:true }); // temp: não apaga o jogo sozinho salvo
+  async function conectar(f) {
+    erro = ''; const n = document.getElementById('nomeSala').value.trim(); nomeEntrada = n;
+    if (!n) { erro = 'Escreva seu nome primeiro.'; return T.mostrar(); }
+    try { const r = await f(n); if (r.erro) { erro = ERROS[r.erro]; return T.mostrar(); } entrarNa(r); } catch { erro = 'Não consegui conectar. Tente de novo.'; T.mostrar(); }
+  }
+  function entrarNa(r) { eu = r; st = meu = null; desenho = aviso = ''; guardar(); history.replaceState(null, '', '#' + eu.codigo); puxar(); }
+  const config = c => mandar('sala', E => ({ ...E, cfg: { ...E.cfg, ...c } }));
+  Object.assign(ACOES, { sair, continuar: () => { T.J = T.velho(salvo()); T.mostrar(true); },
+    criar: () => conectar(n => rpc('criar', { p_nome: n, p_estado: novaSala('liga', 'Normal') })),
+    entrar: () => conectar(n => rpc('entrar', { p_nome: n, p_codigo: document.getElementById('codigo').value })),
+    copiar: () => { navigator.clipboard?.writeText(link()).then(() => { vez = 1; ver(); setTimeout(() => { vez = 0; if (eu) ver(); }, 2500); }).catch(() => {}); },
+    cfgcomp: v => config({ comp: v }), cfgmodo: v => config({ modo: v }),
+    minhaForma: v => { meu.time.forma = v; enviar(); ver(); },
+    comecarSala: () => mandar('sala', E => comecarEscolha(E, agora())), completar: () => mandar('escolha', E => montarCampeonato(E, jogs(), agora(), base, fora)), outra: () => mandar('fim', outraVez),
+    pronto: () => { meu.pronto = meu.pronto === marca() ? null : marca(); enviar(); ver(); },
+  });
+  // Ações que já existem: sozinho, continuam iguais; na sala, mexem no seu time e mandam para o banco.
+  for (const a of ['estilo', 'mudar', 'desloca', 'sai']) { const f = ACOES[a]; ACOES[a] = v => { f(v); if (eu) enviar(); }; }
+  const trocar = ACOES.trocar, pegar = ACOES.pegar;
+  ACOES.trocar = v => { if (!eu) return trocar(v); if (!meu.trocas) return; meu.trocas--; sortear(meu.sorteio.chave); enviar(); desenho = ''; ver(); };
+  ACOES.pegar = v => { if (!eu) return pegar(v); const visto = meu.sorteio; naFila(async () => { if (!eu || meu.sorteio !== visto) return;
+    const c = visto.cartas[v], antes = { ...meu, time: { ...meu.time, elenco: [...meu.time.elenco], banco: [...meu.time.banco] } }; contratar(meu.time, c); if (!completo(dados(), st.E.n)) sortear(); else meu.sorteio = null; aviso = ''; ver();
+    try { const r = await rpc('gravar', { ...quem(), p_dados: dados(), p_chave: c.chave }); if (r.erro) { meu = antes; aviso = r.erro === 'ocupado' ? `Alguém acabou de levar ${c.nome}. Escolha outro.` : ERROS[r.erro]; } } catch { meu = antes; aviso = 'A escolha não foi enviada. Tente de novo.'; semRede = true; }
+    if (eu) { st.versao = -1; ver(); puxar(); } }); };
+
+  // Relógio da partida (3 vezes por segundo) e consulta ao banco.
+  setInterval(() => { if (!eu || !st?.E) return; contar();
+    if (st.E.fase === 'jogo' && T.J.jogo) { const m = minutoDe(st.E.jogo, agora()); if (m !== T.J.jogo.min) { T.marcar(m); contar(); } } }, 250);
+  setInterval(puxar, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) puxar(); });
+  document.addEventListener('input', e => { if (e.target.id === 'nomeSala') nomeEntrada = e.target.value; });
+  addEventListener('hashchange', () => { if (!eu && convite()) { T.J = solo(); T.mostrar(true); } });
+  try { const g = JSON.parse(localStorage.getItem(GUARDA)); if (g?.codigo && (!convite() || convite() === g.codigo)) entrarNa(g); } catch {}
+};
