@@ -49,6 +49,9 @@ tr.eu td,.chave .eu,.vivo .eu{background:var(--gol)!important;font-weight:700}
 .lista button[aria-pressed=true]{background:var(--gol);color:var(--tinta)}.reservas{list-style:none;margin:0;padding:0;display:grid;gap:6px}.reservas .pos{display:inline-block;width:42px;margin-right:9px;font-weight:700}.taca{display:block;width:130px;margin:0 auto 8px}
 footer{background:var(--mata);color:#fff;padding:14px max(16px,3vw);font-size:13px}footer p{max-width:100ch}a{color:var(--gol)}[hidden]{display:none!important}
 .duplo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px}.link{background:#fff;padding:10px;overflow-wrap:anywhere;font-weight:700;border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra)}.sozinho{color:#fff;margin:20px 0 12px}
+.vivo small{display:block;font-weight:700}.pen{background:#10130f;color:#fff;padding:12px;margin:0 0 12px}.pen h2{color:var(--gol);text-align:center}.pen .bat{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;gap:4px 10px;align-items:center;margin:10px 0;font-weight:700}.pen .bat div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.pen .bat b{font-size:24px;text-align:right}
+.pen i{width:22px;height:22px;border-radius:50%;border:2px solid #7d8478;font:700 14px/18px Tahoma,sans-serif;text-align:center}.pen i.sim{background:#2fae55;border-color:#2fae55}.pen i.nao{background:#d5202b;border-color:#d5202b}.pen i.vez{border-color:var(--gol)}.pen .lance{min-height:56px;display:grid;place-content:center;text-align:center;font-size:18px;font-weight:700;max-width:none;margin:0}.pen .lance.sim{color:var(--gol)}.pen .lance.nao{color:#ff8f8f}
+@media(prefers-reduced-motion:no-preference){.pen .agora{animation:bate .35s ease-out}@keyframes bate{from{transform:scale(1.8);opacity:.2}}}
 @media(max-width:760px){.duas{grid-template-columns:minmax(0,1fr);gap:0}#novo{padding-inline:10px}h1{font-size:22px;white-space:nowrap}}
 </style></head><body>
 <header><h1>Terrão FC</h1><span id="situacao"></span><button id="novo" hidden>Novo jogo</button></header>
@@ -106,8 +109,23 @@ const meuJogo = () => J.cal[J.rodada].find(p => p.includes(ix()));
 const minuto = p => p.min ?? (p.vistos >= p.ev.length ? (p.tempo + 1) * 45 : p.ev[p.vistos - 1]?.min || p.tempo * 45);
 const vistos = p => p.ev.filter(e => e.min <= minuto(p));
 const vivo = p => { if (!p.outros) return ''; const m = minuto(p), meu = J.grupos && !J.mata ? J.grupos[meuGrupo()] : [];
-  const l = J.cal[J.rodada].map(([a, b], i) => ({ a, b, g: p.outros[i]?.filter(e => e.min <= m) })).filter(x => x.g).sort((x, y) => meu.includes(y.a) - meu.includes(x.a));
-  return l.length ? janela('Outros jogos', `<ul class="vivo">${l.map(({ a, b, g }) => `<li class="${g.length && m < 90 && m - g.at(-1).min < 4 ? 'novo' : ''}"><span>${nomes(a)}</span><b>${conta(g, true)} x ${conta(g, false)}</b><span>${nomes(b)}</span></li>`).join('')}</ul>`, 'ao vivo') : ''; };
+  const l = J.cal[J.rodada].map(([a, b], i) => ({ a, b, g: p.outros[i]?.filter(e => e.min <= m), l: placarPen(p, i) })).filter(x => x.g).sort((x, y) => meu.includes(y.a) - meu.includes(x.a));
+  return l.length ? janela('Outros jogos', `<ul class="vivo">${l.map(({ a, b, g, l }) => `<li class="${g.length && m < 90 && m - g.at(-1).min < 4 ? 'novo' : ''}"><span>${nomes(a)}</span><b>${conta(g, true)} x ${conta(g, false)}</b><span>${nomes(b)}${m >= 90 && l ? `<small>${l}</small>` : ''}</span></li>`).join('')}</ul>`, 'ao vivo') : ''; };
+// Pênaltis: cada batida tem dois passos, a caminhada até a bola e o resultado. p.bat conta os passos já mostrados.
+const doJogo = p => J.cal[J.rodada].findIndex(x => x[0] === p.a);
+const comGente = p => (p.pens || []).map((l, i) => l && J.cal[J.rodada][i].some(x => !J.times[x].cpu) ? i : -1).filter(i => i >= 0);
+const passosPen = p => p.tempo ? 2 * Math.max(0, ...comGente(p).map(i => p.pens[i].length)) : 0;
+const placarPen = (p, i) => { const l = p.pens?.[i]; return l ? `${gols(l.slice(0, Math.floor((p.bat || 0) / 2))).join(' x ')} nos pênaltis` : ''; };
+let batVista = 0;
+function painelPen(p, i) {
+  const l = p.pens[i], bat = Math.min(p.bat || 0, l.length * 2), n = Math.floor(bat / 2), ja = l.slice(0, n), g = gols(ja), [a, b] = J.cal[J.rodada][i], acabou = n === l.length, saiu = p.bat !== batVista && bat === p.bat && bat % 2 === 0, u = ja.at(-1), vai = bat % 2 ? l[n] : null;
+  const linha = (t, casa) => { const m = ja.filter(x => x.casa === casa), de = m.length > 5 ? Math.floor((m.length - 1) / 5) * 5 : 0, v = m.slice(de);
+    return `<span>${nomes(t)}</span><div>${Array.from({ length: 5 }, (_, k) => { const x = v[k]; return x ? `<i class="${x.fez ? 'sim' : 'nao'}${saiu && x === u ? ' agora' : ''}">${x.fez ? '✓' : '×'}</i>` : `<i class="${vai?.casa === casa && k === v.length ? 'vez' : ''}"></i>`; }).join('')}</div><b>${g[casa ? 0 : 1]}</b>`; };
+  const time = x => nomes(x.casa ? a : b), texto = vai ? `${esc(vai.quem)} (${time(vai)}) vai para a bola...` : u ? u.fez ? `Gol! ${esc(u.quem)} converte.` : `${esc(u.quem)} perdeu: ${esc(u.como)}!` : 'Vai começar a disputa.';
+  const vence = acabou ? `<br>${nomes(g[0] > g[1] ? a : b)} vence nos pênaltis por ${Math.max(...g)} a ${Math.min(...g)}!` : '';
+  return `<div class="pen"><h2>Pênaltis</h2><div class="bat">${linha(a, true)}${linha(b, false)}</div><p class="lance ${vai || !u ? '' : acabou || u.fez ? 'sim' : 'nao'}" role="status">${texto}${vence}</p></div>
+    ${n ? `<ul class="lances">${ja.map((x, k) => `<li class="${x.fez ? 'gol' : ''}">${k + 1}ª batida, ${time(x)}: ${esc(x.quem)} ${x.fez ? 'faz' : `perde, ${esc(x.como)}`}</li>`).reverse().join('')}</ul>` : ''}`;
+}
 const barra = (rot, a, b) => { const v = n => Math.max(4, Math.min(100, (n - 50) * 2)); return `<span>${a.toFixed(0)}</span><i style="--v:${v(a)}%"></i><span>${rot}</span><i style="--v:${v(b)}%"></i><span>${b.toFixed(0)}</span>`; };
 
 const NOMEPOS = { GOL:'goleiro', ZAG:'zagueiro', LAT:'lateral', MEI:'meia', ATA:'atacante' }, SETOR = { ZAG:'a zaga', LAT:'a lateral', MEI:'o meio', ATA:'o ataque' };
@@ -147,13 +165,14 @@ const TELAS = {
     <div class="linha">${seguir('jogar', 'Jogar')}</div>`, J.mata?.unico ? 'campo neutro' : a === ix() ? 'em casa' : 'fora de casa')}
     ${J.ultimos ? janela('Rodada anterior', `<ul class="lances">${J.ultimos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div><div>${janela(COMPS[J.comp].nome, painel())}${meuTime()}</div></div>`; },
   jogo: () => { const p = J.jogo, A = J.times[p.a], B = J.times[p.b], v = vistos(p), m = minuto(p), fim = m >= (p.tempo + 1) * 45;
-    const adv = p.a === ix() ? p.estB : p.estA, vendo = p.a !== ix() && p.b !== ix();
+    const adv = p.a === ix() ? p.estB : p.estA, vendo = p.a !== ix() && p.b !== ix(), pens = fim && p.tempo ? comGente(p) : [], meuPen = pens.includes(doJogo(p)), batendo = pens.length && (p.bat || 0) < passosPen(p);
     const i = J.mata?.ida ? J.mata.pares.findIndex(x => x === J.mata.pares.find(y => y[0] === p.b && y[1] === p.a)) : -1, ag = i < 0 ? null : [J.mata.ida[i][1] + conta(v, true), J.mata.ida[i][0] + conta(v, false)];
     return `<div class="duas"><div><section class="jan"><div class="placar"><span style="border-color:${corTime(A)[0]}">${esc(A.nome)}</span><b>${conta(v, true)} x ${conta(v, false)}</b><span style="border-color:${corTime(B)[0]}">${esc(B.nome)}</span></div>
     <div class="tempo"><span id="min">${m}'</span><i id="barra" style="--v:${m / .9}%"></i></div><div class="corpo">
     ${ag ? `<p>Placar agregado: ${ag[0]} x ${ag[1]}. Empate leva aos pênaltis.</p>` : J.mata?.unico ? '<p>Final em jogo único. Empate leva aos pênaltis.</p>' : ''}
-    ${vendo ? '<p>Você está assistindo.</p>' : ''}${!fim ? J.online ? '' : '<div class="linha"><button data-a="pular">Pular lances</button></div>' : p.tempo === 0 ? vendo ? '<h2>Intervalo</h2>' : `<h2>Intervalo</h2><p>${esc(J.times[p.a === ix() ? p.b : p.a].nome)} está jogando no estilo <b>${adv}</b>. Quer mudar o seu estilo ou mexer no time?</p>${botoes(ESTILOS, eu().estilo, 'estilo')}<div class="linha">${seguir('segundo', 'Segundo tempo')}</div>` : `<div class="linha">${seguir('encerrar', 'Fim de jogo, continuar')}</div>`}
-    <ul class="lances">${v.map(e => `<li class="${e.gol ? 'gol' : ''}">${e.min}' ${e.gol ? `Gol do ${esc((e.casa ? A : B).nome)}! ${esc(e.quem)}` : `${esc(e.quem)} finaliza e ${esc(e.goleiro)} defende`}</li>`).reverse().join('') || '<li>Bola rolando.</li>'}</ul></div></section></div><div>${fim && p.tempo === 0 && !vendo ? meuTime() : ''}${vivo(p)}</div></div>`; },
+    ${vendo ? '<p>Você está assistindo.</p>' : ''}${!fim ? J.online ? '' : '<div class="linha"><button data-a="pular">Pular lances</button></div>' : p.tempo === 0 ? vendo ? '<h2>Intervalo</h2>' : `<h2>Intervalo</h2><p>${esc(J.times[p.a === ix() ? p.b : p.a].nome)} está jogando no estilo <b>${adv}</b>. Quer mudar o seu estilo ou mexer no time?</p>${botoes(ESTILOS, eu().estilo, 'estilo')}<div class="linha">${seguir('segundo', 'Segundo tempo')}</div>` : batendo ? J.online ? '' : '<div class="linha"><button data-a="pular">Pular pênaltis</button></div>' : `<div class="linha">${seguir('encerrar', 'Fim de jogo, continuar')}</div>`}
+    ${meuPen ? painelPen(p, doJogo(p)) + '<h3>Lances do jogo</h3>' : ''}
+    <ul class="lances">${v.map(e => `<li class="${e.gol ? 'gol' : ''}">${e.min}' ${e.gol ? `Gol do ${esc((e.casa ? A : B).nome)}! ${esc(e.quem)}` : `${esc(e.quem)} finaliza e ${esc(e.goleiro)} defende`}</li>`).reverse().join('') || '<li>Bola rolando.</li>'}</ul></div></section></div><div>${fim && p.tempo === 0 && !vendo ? meuTime() : ''}${pens.filter(i => i !== doJogo(p)).map(i => janela(J.cal[J.rodada][i].map(nomes).join(' x '), painelPen(p, i))).join('')}${vivo(p)}</div></div>`; },
   fim: () => { const t = eu(), copa = J.comp !== 'liga', tb = copa ? null : tabela(J.times), l = copa ? 0 : tb.indexOf(t) + 1, g = copa ? J.campeao === ix() : l === 1;
     const titulo = g ? `${esc(t.nome)} é campeão${copa ? ` da ${COMPS[J.comp].nome}` : ''}!` : copa ? `${esc(t.nome)} caiu ${J.caiu}` : `${esc(t.nome)} terminou em ${l}º`;
     return `<div class="duas"><div>${janela(COMPS[J.comp].nome, `${g ? TACA : ''}<h2>${titulo}</h2>${copa && J.recado ? `<p>${esc(J.recado)}</p>` : ''}<p>${resumo(t)}${g ? '' : ` O título ficou com ${copa ? nomes(J.campeao) : esc(tb[0].nome)}.`}</p><div class="linha">${seguir('novo', 'Jogar de novo')}</div>${copa ? J.grupos ? painelGrupo() : '' : classif(J.times)}`)}</div>${janela(esc(t.nome), campo(t.forma, t.elenco), `média ${geral(t)}`)}</div>`; },
@@ -161,10 +180,11 @@ const TELAS = {
 
 function mostrar(topo) {
   clearTimeout(relogio); const foco = document.activeElement?.dataset;
-  tela.innerHTML = TELAS[J.fase](); novo.hidden = J.fase === 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
+  tela.innerHTML = TELAS[J.fase](); batVista = J.jogo?.bat || 0; novo.hidden = J.fase === 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
   situacao.textContent = J.situacao !== undefined ? J.situacao : J.fase === 'inicio' ? '' : (J.fase === 'escolha' ? `Escolha ${eu().elenco.length + eu().banco.length + 1} de ${11 + BANCO}, ` : J.fase === 'fim' ? '' : `${fase()}, `) + COMPS[J.comp].nome;
   if (topo) scrollTo(0, 0); else if (foco?.a) tela.querySelector(`[data-a="${foco.a}"]${foco.v ? `[data-v="${foco.v}"]` : ''}`)?.focus({ preventScroll: true });
   if (!J.online && J.fase === 'jogo' && minuto(J.jogo) < (J.jogo.tempo + 1) * 45) relogio = setTimeout(tique, topo ? 500 : 140);
+  else if (!J.online && J.fase === 'jogo' && (J.jogo.bat || 0) < passosPen(J.jogo)) relogio = setTimeout(() => { J.jogo.bat = (J.jogo.bat || 0) + 1; mostrar(); }, J.jogo.bat ? 1100 : 2000);
 }
 // Um minuto de jogo. Só redesenha a tela quando acontece alguma coisa.
 function tique() {
@@ -208,17 +228,17 @@ const ACOES = {
   },
   jogar: () => { entra = revendo = null; const [a, b] = meuJogo(); J.jogo = { a, b, tempo:0, min:0, estA: estiloCpu(J.times[a]), estB: estiloCpu(J.times[b]) }; J.jogo.ev = meio(0);
     J.jogo.outros = J.cal[J.rodada].map(([x, y]) => x === a ? null : [0, 1].flatMap(m => meioTempo(J.times[x], J.times[y], m, J.mata?.unico)).filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol }))); J.fase = 'jogo'; mostrar(true); },
-  pular: () => { J.jogo.min = (J.jogo.tempo + 1) * 45; mostrar(); },
-  segundo: () => { entra = revendo = null; const p = J.jogo; p.tempo = 1; p.min = 45; p.ev.push(...meio(1)); mostrar(true); },
+  pular: () => { if (minuto(J.jogo) >= 90) J.jogo.bat = passosPen(J.jogo); else J.jogo.min = (J.jogo.tempo + 1) * 45; mostrar(); },
+  segundo: () => { entra = revendo = null; const p = J.jogo; p.tempo = 1; p.min = 45; p.ev.push(...meio(1)); if (p.outros) p.pens = disputas(J, J.cal[J.rodada].map((_, i) => { const ev = p.outros[i] || p.ev; return [conta(ev, true), conta(ev, false)]; })); mostrar(true); },
   encerrar: () => {
     const p = J.jogo;
     const jogos = J.cal[J.rodada], pl = jogos.map(([a, b], i) => { const A = J.times[a], B = J.times[b];
       if (a !== p.a && !p.outros) return jogoCpu(A, B, J.mata?.unico);
       const ev = a === p.a ? p.ev : p.outros[i], g = [conta(ev, true), conta(ev, false)]; computar(A, B, ...g); return g; });
     const meus = J.grupos && !J.mata ? J.grupos[meuGrupo()] : null;
-    J.ultimos = jogos.map(([a, b], i) => [a, `${J.times[a].nome} ${pl[i].join(' x ')} ${J.times[b].nome}`]).filter(x => !meus || meus.includes(x[0])).map(x => x[1]);
+    J.ultimos = jogos.map(([a, b], i) => [a, `${J.times[a].nome} ${pl[i].join(' x ')} ${J.times[b].nome}${p.pens?.[i] ? ` (${gols(p.pens[i]).join(' x ')} nos pênaltis)` : ''}`]).filter(x => !meus || meus.includes(x[0])).map(x => x[1]);
     if (meus) J.finalGrupo = tabela(meus.map(i => J.times[i])).map(t => [t.nome, !t.cpu, t.P]);
-    J.jogo = null; let fim = avancar(J, pl);
+    J.jogo = null; let fim = avancar(J, pl, p.pens);
     if (J.caiu && !fim) { terminar(J); fim = true; }
     J.fase = fim ? 'fim' : 'rodada'; mostrar(true);
   },

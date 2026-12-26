@@ -1,7 +1,7 @@
 // Regras da sala com amigos, sem tela nem rede. Qualquer aparelho da sala pode calcular o próximo passo.
 // E (guardado no banco) = { n, fase, cfg:{comp,modo}, dono, desde, prazo, S, ult, jogo }. n conta os campeonatos da sala.
 // Cada pessoa guarda o próprio time em dados = { n, forma, estilo, e:[[chave,pos]], b:[[chave,pos]], k:[chaves], sorteio, trocas, pronto }.
-const TEMPO = { largada: 2500, meio: 16000, intervalo: 60000, rodada: 120000, fim: 6000 };
+const TEMPO = { largada: 2500, meio: 16000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1100 };
 const CORES_AMIGOS = [['#b4532f','#ffe14d'],['#0a5cb8','#ffffff'],['#d5202b','#ffffff'],['#0b7a3b','#ffe14d'],['#5a2d91','#ffffff'],['#111111','#ffe14d'],['#ffffff','#d5202b'],['#e07b1a','#111111'],['#7cc4ee','#0b2350'],['#f5c400','#0a4a9e'],['#7d1535','#7cc4ee'],['#0f6b70','#ffffff'],['#ffffff','#0a4a9e'],['#d64f8c','#111111'],['#58431f','#ffffff'],['#9acb3c','#111111']];
 const GRUPO = 11 + BANCO;
 
@@ -55,25 +55,30 @@ function jogarTempo(E, jogs, tempo, agora, base, fora) {
   const est = S.cal[S.rodada].map(([a, b], i) => [a, b].map((x, k) => tempo && S.times[x].cpu ? antes.est[i][k] : estiloDe(S.times[x])));
   const ev = S.cal[S.rodada].map(([a, b], i) => { const l = meioTempo({ ...S.times[a], estilo: est[i][0] }, { ...S.times[b], estilo: est[i][1] }, tempo, S.mata?.unico);
     return [...(antes?.ev[i] || []), ...(S.times[a].h || S.times[b].h ? l : l.filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol })))]; });
-  return { ...E, fase: 'jogo', prazo: null, jogo: { tempo, ini: agora + (tempo ? 800 : TEMPO.largada), est, ev } };
+  // nos jogos só do computador basta o resultado de cada batida
+  const pens = tempo ? disputas(S, ev.map(l => [conta(l, true), conta(l, false)])).map((l, i) => l && !S.cal[S.rodada][i].some(x => S.times[x].h) ? l.map(({ casa, fez }) => ({ casa, fez })) : l) : null;
+  return { ...E, fase: 'jogo', prazo: null, jogo: { tempo, ini: agora + (tempo ? 800 : TEMPO.largada), est, ev, pens } };
 }
 function encerrarRodada(E, jogs, agora, base, fora) {
   const S = abrirSala(E, jogs, base, fora), jogos = S.cal[S.rodada], pl = E.jogo.ev.map(ev => [conta(ev, true), conta(ev, false)]);
   jogos.forEach(([a, b], i) => computar(S.times[a], S.times[b], ...pl[i]));
   if (S.grupos && !S.mata) S.finais = S.grupos.map(g => tabela(g.map(i => S.times[i])).map(t => [S.times.indexOf(t), t.P]));
-  const ult = jogos.map((p, i) => [...p, ...pl[i]]); let fim = avancar(S, pl);
+  const ult = jogos.map((p, i) => [...p, ...pl[i], ...(E.jogo.pens?.[i] ? gols(E.jogo.pens[i]) : [])]); let fim = avancar(S, pl, E.jogo.pens || undefined);
   if (!fim && S.comp !== 'liga' && S.times.every((t, i) => !t.h || S.quedas[i])) { const av = S.avisos; terminar(S); S.avisos = av; fim = true; }
   return { n: E.n, fase: fim ? 'fim' : 'rodada', cfg: E.cfg, dono: E.dono, prazo: fim ? null : agora + TEMPO.rodada, S: fecharSala(S), ult };
 }
+// Passos de pênalti já mostrados (dois por batida), e quantos a sala inteira espera.
+const passosSala = E => 2 * Math.max(0, ...(E.jogo.pens || []).map((l, i) => l && E.S.cal[E.S.rodada][i].some(x => E.S.times[x].h) ? l.length : 0));
+const batidaDe = (E, agora) => Math.max(0, Math.min(passosSala(E), Math.floor((agora - E.jogo.ini - TEMPO.meio - TEMPO.batida) / TEMPO.batida)));
 // O próximo estado da sala, ou null se ainda não é hora.
 function proximoPasso(E, jogs, sumidos, agora, base, fora) {
   if (E.fase === 'escolha') return faltam(E, jogs, []).length ? null : montarCampeonato(E, jogs, agora, base, fora);
   if (E.fase === 'rodada') return faltam(E, jogs, sumidos).length && agora < E.prazo ? null : jogarTempo(E, jogs, 0, agora, base, fora);
   if (E.fase !== 'jogo') return null;
   const apito = E.jogo.ini + TEMPO.meio;
-  if (E.jogo.tempo) return agora < apito + TEMPO.fim ? null : encerrarRodada(E, jogs, agora, base, fora);
+  if (E.jogo.tempo) return agora < apito + TEMPO.fim + passosSala(E) * TEMPO.batida ? null : encerrarRodada(E, jogs, agora, base, fora);
   return agora < apito + 1500 || (faltam(E, jogs, sumidos).length && agora < apito + TEMPO.intervalo) ? null : jogarTempo(E, jogs, 1, agora, base, fora);
 }
 const minutoDe = (jogo, agora) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor((agora - jogo.ini) / TEMPO.meio * 45)));
 
-if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe };
+if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala };

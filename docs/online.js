@@ -75,10 +75,10 @@ window.TerraoOnline = T => {
     } else {
       const S = abrirSala(E, js, base, fora), i = S.times.findIndex(t => t.h === eu.id); if (i < 0) return; meu.time.cor = S.times[i].cor; PONTOS.forEach(k => { meu.time[k] = S.times[i][k]; }); S.times[i] = meu.time;
       const meus = S.finais?.find(g => g.some(x => x[0] === i)), rod = S.cal[S.rodada], em = rod && rod.some(p => p.includes(i)), g = S.grupos && !S.mata && S.grupos.find(g => g.includes(i));
-      J = { ...comum, ...S, fase: E.fase, eu: i, recado: S.avisos?.[i] || '', caiu: S.quedas?.[i]?.[0], finalGrupo: meus?.map(([x, P]) => [S.times[x].nome, x === i, P]), ultimos: E.ult && E.ult.filter(([a]) => !g || g.includes(a)).map(([a, b, x, y]) => `${S.times[a].nome} ${x} x ${y} ${S.times[b].nome}`) };
+      J = { ...comum, ...S, fase: E.fase, eu: i, recado: S.avisos?.[i] || '', caiu: S.quedas?.[i]?.[0], finalGrupo: meus?.map(([x, P]) => [S.times[x].nome, x === i, P]), ultimos: E.ult && E.ult.filter(([a]) => !g || g.includes(a)).map(([a, b, x, y, p, q]) => `${S.times[a].nome} ${x} x ${y} ${S.times[b].nome}${p === undefined ? '' : ` (${p} x ${q} nos pênaltis)`}`) };
       if (E.fase === 'fim') { J.recado = S.quedas?.[i]?.[1] || ''; }
       if (E.fase === 'rodada' && !em) J.fase = 'plateia';
-      if (E.fase === 'jogo') { let k = rod.findIndex(p => p.includes(i)); if (k < 0) k = rod.findIndex(p => p.some(x => S.times[x].h)); const [a, b] = rod[k]; J.jogo = { a, b, tempo: E.jogo.tempo, min: minutoDe(E.jogo, agora()), ev: E.jogo.ev[k], outros: E.jogo.ev.map((e, x) => x === k ? null : e), estA: E.jogo.est[k][0], estB: E.jogo.est[k][1] }; }
+      if (E.fase === 'jogo') { let k = rod.findIndex(p => p.includes(i)); if (k < 0) k = rod.findIndex(p => p.some(x => S.times[x].h)); const [a, b] = rod[k]; J.jogo = { a, b, tempo: E.jogo.tempo, min: minutoDe(E.jogo, agora()), pens: E.jogo.pens, bat: batidaDe(E, agora()), ev: E.jogo.ev[k], outros: E.jogo.ev.map((e, x) => x === k ? null : e), estA: E.jogo.est[k][0], estB: E.jogo.est[k][1] }; }
       J.situacao = `${J.comp === 'liga' ? `Rodada ${Math.min(S.rodada + 1, S.cal.length)} de ${S.cal.length}` : COMPS[J.comp].nome}, sala ${eu.codigo}`;
     }
     const tela = `${E.n}${J.fase}${st.passo}${J.fase === 'escolha' ? dados().k.length : ''}`; topo = tela !== desenho; desenho = tela;
@@ -150,7 +150,7 @@ window.TerraoOnline = T => {
 
   // Relógio da partida (3 vezes por segundo) e consulta ao banco.
   setInterval(() => { if (!eu || !st?.E) return; contar();
-    if (st.E.fase === 'jogo' && T.J.jogo) { const m = minutoDe(st.E.jogo, agora()); if (m !== T.J.jogo.min) { T.marcar(m); contar(); } } }, 250);
+    if (st.E.fase === 'jogo' && T.J.jogo) { const m = minutoDe(st.E.jogo, agora()); const b = batidaDe(st.E, agora()); if (m !== T.J.jogo.min) { T.marcar(m); contar(); } else if (b !== T.J.jogo.bat) { T.J.jogo.bat = b; T.mostrar(); contar(); } } }, 250);
   setInterval(puxar, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) puxar(); });
   document.addEventListener('input', e => { if (e.target.id === 'nomeSala') nomeEntrada = e.target.value; });
   addEventListener('hashchange', () => { if (!eu && convite()) { T.J = solo(); T.mostrar(true); } });

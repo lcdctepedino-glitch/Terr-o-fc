@@ -165,17 +165,31 @@ function abrirFase(S, ps) {
   S.mata = { nome: { 16:'Dezesseis avos de final', 8:'Oitavas de final', 4:'Quartas de final', 2:'Semifinal', 1:'Final' }[ps.length], pares: ps, ida: null, unico };
   S.cal.push(ps); if (!unico) S.cal.push(ps.map(([a, b]) => [b, a]));
 }
-function penaltis() { let a = 0, b = 0, i = 0;
-  while (i < 5 || a === b) { a += Math.random() < .76; b += Math.random() < .76; i++; } return [a, b]; }
+// Disputa de pênaltis entre a (casa) e b, batida por batida: { casa, quem, fez, como }. Para quando não dá mais para alcançar.
+function penaltis(a, b) {
+  const PESO = { ATA:30, MEI:22, LAT:8, ZAG:0, GOL:-200 }, fila = t => t.elenco.map(c => [c.nota + PESO[c.pos] + Math.random() * 15, c]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+  const times = [a, b].map(t => ({ fila: fila(t), gol: t.elenco.find(c => c.pos === 'GOL').nome, n: 0, g: 0 })), l = [], primeiro = Math.random() < .5 ? 0 : 1;
+  for (;;) for (const k of [primeiro, 1 - primeiro]) {
+    const t = times[k], o = times[1 - k], fez = Math.random() < .76; l.push({ casa: k === 0, quem: t.fila[t.n % 11].nome, fez, como: fez ? '' : sorteia([`${o.gol} defende`, `${o.gol} defende`, 'na trave', 'para fora']) });
+    t.n++; t.g += fez;
+    const faltam = x => Math.max(0, 5 - x.n); if (t.n > 5 || o.n > 5 ? t.n === o.n && t.g !== o.g : t.g > o.g + faltam(o) || o.g > t.g + faltam(t)) return l;
+  }
+}
+const gols = l => [true, false].map(c => l.filter(x => x.fez && x.casa === c).length);
+// Pênaltis de cada jogo da rodada que terminou empatado no mata-mata (null nos outros). placares na ordem de S.cal[S.rodada].
+function disputas(S, placares) {
+  const m = S.mata; return S.cal[S.rodada].map(([a, b], i) => { const [x, y] = placares[i];
+    return m && (m.unico ? x === y : m.ida && m.ida[i][0] + y === m.ida[i][1] + x) ? penaltis(S.times[a], S.times[b]) : null; });
+}
 
 const prep = m => m.pares.length > 8 ? 'nos' : m.pares.length > 2 ? 'nas' : 'na';
-// Recebe os placares da rodada, na ordem de S.cal[S.rodada]. Devolve true quando a competição acaba.
+// Recebe os placares da rodada, na ordem de S.cal[S.rodada], e os pênaltis de disputas (sem eles, sorteia na hora). Devolve true quando a competição acaba.
 // avisos[i] é o recado para o time i; quedas[i] = [onde caiu, recado]. recado e caiu são os do time 0.
-function avancar(S, placares) {
-  S.avisos = {}; S.quedas ??= {}; const fim = passarFase(S, placares);
+function avancar(S, placares, pens = disputas(S, placares)) {
+  S.avisos = {}; S.quedas ??= {}; const fim = passarFase(S, placares, pens);
   S.recado = S.avisos[0] || ''; S.caiu = S.quedas[0]?.[0]; return fim;
 }
-function passarFase(S, placares) {
+function passarFase(S, placares, pens) {
   S.rodada++;
   if (S.comp === 'liga') return S.rodada === S.cal.length;
   if (!S.mata) {
@@ -191,7 +205,7 @@ function passarFase(S, placares) {
   const venc = m.pares.map(([a, b], i) => {
     const [x, y] = placares[i], A = m.unico ? x : m.ida[i][0] + y, B = m.unico ? y : m.ida[i][1] + x;
     let w = A > B ? a : b, extra = '';
-    if (A === B) { const [p, q] = penaltis(); w = p > q ? a : b; extra = ` nos pênaltis, por ${Math.max(p, q)} a ${Math.min(p, q)}`; }
+    if (A === B) { const g = gols(pens[i]), [p, q] = m.unico ? g : g.reverse(); w = p > q ? a : b; extra = ` nos pênaltis, por ${Math.max(p, q)} a ${Math.min(p, q)}`; }
 const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.toLowerCase()}`;
     S.avisos[w] = `Você passou por ${S.times[l].nome}${extra}.`; S.avisos[l] = `${S.times[w].nome} levou a melhor${extra}.`; S.quedas[l] = [onde, S.avisos[l]];
     return w;
@@ -202,4 +216,4 @@ const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.to
 // Você caiu: simula o resto para saber quem é campeão.
 function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], S.mata?.unico)))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar };
+if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols };
