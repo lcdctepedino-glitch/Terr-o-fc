@@ -66,11 +66,11 @@ const tela = document.getElementById('tela'), novo = document.getElementById('no
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NOME = { GOL:'Goleiros', ZAG:'Zagueiros', LAT:'Laterais', MEI:'Meias', ATA:'Atacantes' }, CHAVE = 'terrao-v1';
 let base, fora, J = null, relogio;
-const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas ficam escondidas até o campeonato acabar. Vale o que você sabe de futebol.' };
+const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas ficam escondidas até você fechar o time. Vale o que você sabe de futebol.' };
 const inicio = { fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
 const ix = () => J.eu || 0; // seu lugar em J.times: 0 sozinho, outro na sala online
 const eu = () => J.times[ix()];
-const cego = () => J.modo === 'Difícil' && J.fase !== 'fim' && J.fase !== 'trofeus';
+const cego = () => J.modo === 'Difícil' && J.fase === 'escolha';
 const salvar = () => { if (J.online || J.temp) return; try { localStorage.setItem(CHAVE, JSON.stringify(J)); } catch {} };
 const usados = () => new Set(J.times.flatMap(t => [...t.elenco, ...t.banco].map(c => c.chave)));
 const botoes = (ops, atual, acao, rot = o => o) => `<div class="linha">${ops.map(o => `<button data-a="${acao}" data-v="${o}" aria-pressed="${o === atual}">${rot(o)}</button>`).join('')}</div>`;
