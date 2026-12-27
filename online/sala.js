@@ -63,7 +63,7 @@ function encerrarRodada(E, jogs, agora, base, fora) {
   const S = abrirSala(E, jogs, base, fora), jogos = S.cal[S.rodada], pl = E.jogo.ev.map(ev => [conta(ev, true), conta(ev, false)]);
   jogos.forEach(([a, b], i) => computar(S.times[a], S.times[b], ...pl[i]));
   if (S.grupos && !S.mata) S.finais = S.grupos.map(g => tabela(g.map(i => S.times[i])).map(t => [S.times.indexOf(t), t.P]));
-  const ult = jogos.map((p, i) => [...p, ...pl[i], ...(E.jogo.pens?.[i] ? gols(E.jogo.pens[i]) : [])]); let fim = avancar(S, pl, E.jogo.pens || undefined);
+  const ult = jogos.map((p, i) => [...p, ...pl[i], ...(E.jogo.pens?.[i] ? gols(E.jogo.pens[i]) : [])]); anotar(S, pl, E.jogo.pens); let fim = avancar(S, pl, E.jogo.pens || undefined);
   if (!fim && S.comp !== 'liga' && S.times.every((t, i) => !t.h || S.quedas[i])) { const av = S.avisos; terminar(S); S.avisos = av; fim = true; }
   return { n: E.n, fase: fim ? 'fim' : 'rodada', cfg: E.cfg, dono: E.dono, prazo: fim ? null : agora + TEMPO.rodada, S: fecharSala(S), ult };
 }

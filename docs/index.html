@@ -56,14 +56,15 @@ footer{background:var(--mata);color:#fff;padding:14px max(16px,3vw);font-size:13
 .duplo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px}.link{background:#fff;padding:10px;overflow-wrap:anywhere;font-weight:700;border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra)}.sozinho{color:#fff;margin:20px 0 12px}
 .times{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}.nomes{list-style:none;margin:0;padding:6px 0;display:grid;gap:4px}.nomes li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center}.nomes .pos{font-size:11px;padding:2px 0}
 .elenco{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:0 12px;align-items:start}.elenco button{grid-template-columns:18px 38px minmax(0,1fr) auto;gap:7px;min-height:44px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.elenco .pega{align-self:stretch;display:grid;place-content:center;margin:-4px 0;color:var(--sombra);touch-action:none}.elenco .nao{opacity:.4}.elenco .alvo{background:var(--gol)!important;box-shadow:inset 0 0 0 3px var(--barro)}
-#fantasma{position:fixed;z-index:9;pointer-events:none;background:var(--mata);color:#fff;font-weight:700;padding:8px 12px;max-width:240px;box-shadow:0 6px 14px #0008;transform:translate(-50%,-130%)}#fantasma small{display:block;font-weight:400}.rolando{height:190px}.parado{max-height:120px}.vivo small{display:block;font-weight:700}.pen{background:#10130f;color:#fff;padding:12px;margin:0 0 12px}.pen h2{color:var(--gol);text-align:center}.pen .bat{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;gap:4px 10px;align-items:center;margin:10px 0;font-weight:700}.pen .bat div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.pen .bat b{font-size:24px;text-align:right}
+#fantasma{position:fixed;z-index:9;pointer-events:none;background:var(--mata);color:#fff;font-weight:700;padding:8px 12px;max-width:240px;box-shadow:0 6px 14px #0008;transform:translate(-50%,-130%)}#fantasma small{display:block;font-weight:400}.rolando{height:190px}.parado{max-height:120px}.vivo small{display:block;font-weight:700}.vivo .eu span{font-weight:700}#som{padding:6px 9px;line-height:0}#som svg{width:24px}.campanha{list-style:none;margin:0;padding:0}.campanha li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:6px 8px;background:var(--par)}.campanha li:nth-child(odd){background:var(--luz)}.campanha span small{display:block;font-size:12px}.campanha>li>small{grid-column:1/-1;text-align:right}.campanha b{white-space:nowrap;padding:3px 9px;background:#cbc7b3}.campanha .v{background:var(--mata);color:#fff}.campanha .d{background:#a52a1c;color:#fff}.estante{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px;margin-top:12px}.estante button{display:grid;justify-items:center;gap:3px;padding:12px;font-weight:400;text-align:center}.estante .taca{width:72px;margin:0}.estante b{font-size:18px;overflow-wrap:anywhere}
+.pen{background:#10130f;color:#fff;padding:12px;margin:0 0 12px}.pen h2{color:var(--gol);text-align:center}.pen .bat{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;gap:4px 10px;align-items:center;margin:10px 0;font-weight:700}.pen .bat div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.pen .bat b{font-size:24px;text-align:right}
 .pen i{width:22px;height:22px;border-radius:50%;border:2px solid #7d8478;font:700 14px/18px Tahoma,sans-serif;text-align:center}.pen i.sim{background:#2fae55;border-color:#2fae55}.pen i.nao{background:#d5202b;border-color:#d5202b}.pen .lance{min-height:56px;display:grid;place-content:center;text-align:center;font-size:18px;font-weight:700;max-width:none;margin:0}.pen .lance.sim{color:var(--gol)}.pen .lance.nao{color:#ff8f8f}
 @media(prefers-reduced-motion:no-preference){.pen .agora{animation:bate .35s ease-out}@keyframes bate{from{transform:scale(1.8);opacity:.2}}}
 @media(max-width:760px){.duas{grid-template-columns:minmax(0,1fr);gap:0}#novo{padding-inline:10px}h1{font-size:22px;white-space:nowrap}}
 </style></head><body>
-<header><h1>Terrão FC</h1><span id="situacao"></span><button id="novo" hidden>Novo jogo</button></header>
+<header><h1>Terrão FC</h1><span id="situacao"></span><button id="trofeus" hidden>Troféus</button><button id="novo" hidden>Novo jogo</button><button id="som" aria-label="Som da torcida"></button></header>
 <main id="tela" aria-live="polite"><p>Carregando os elencos…</p></main>
-<footer id="creditos"><p>Fontes dos elencos: Wikipédia em português e em inglês (CC BY-SA 4.0), Wikidata e escalações do <a href="https://footballia.eu">Footballia</a> (1980 a 2002 e complemento até 2013); <a href="https://github.com/salimt/football-datasets">football-datasets</a>, com dados do Transfermarkt (2003 a 2013 e times sul-americanos de 2002 a 2025); <a href="https://github.com/henriquepgomide/caRtola">caRtola</a>, © 2016 Henrique Pinto Gomide, licença MIT (2014 a 2026). Campanhas: <a href="https://github.com/adaoduque/Brasileirao_Dataset">Brasileirao_Dataset</a>, de Adão Duque, CC BY 4.0.</p><p>As notas são calculadas para este jogo. Antes de 2014, e nos times de fora do Brasil, elas são estimadas, e alguns elencos estão incompletos. De 1980 a 2002, o ano de chegada ou saída de um jogador pode variar, e parte das posições foi estimada pelo número da camisa. Projeto de fãs, sem ligação com clubes, ligas ou atletas.</p></footer>
+<footer id="creditos"><p>Fontes dos elencos: Wikipédia em português e em inglês (CC BY-SA 4.0), Wikidata e escalações do <a href="https://footballia.eu">Footballia</a> (1980 a 2002 e complemento até 2013); <a href="https://github.com/salimt/football-datasets">football-datasets</a>, com dados do Transfermarkt (2003 a 2013 e times sul-americanos de 2002 a 2025); <a href="https://github.com/henriquepgomide/caRtola">caRtola</a>, © 2016 Henrique Pinto Gomide, licença MIT (2014 a 2026). Som da torcida: <a href="https://freesound.org/s/611816/">Felix Blume</a> (Mineirão, 2021) e <a href="https://freesound.org/s/189823/">blaukreuz</a>, no Freesound, CC0. Campanhas: <a href="https://github.com/adaoduque/Brasileirao_Dataset">Brasileirao_Dataset</a>, de Adão Duque, CC BY 4.0.</p><p>As notas são calculadas para este jogo. Antes de 2014, e nos times de fora do Brasil, elas são estimadas, e alguns elencos estão incompletos. De 1980 a 2002, o ano de chegada ou saída de um jogador pode variar, e parte das posições foi estimada pelo número da camisa. Projeto de fãs, sem ligação com clubes, ligas ou atletas.</p></footer>
 <script src="motor.js"></script>
 <script src="config.js"></script>
 <script src="sala.js"></script>
@@ -77,7 +78,7 @@ const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas f
 const inicio = { fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
 const ix = () => J.eu || 0; // seu lugar em J.times: 0 sozinho, outro na sala online
 const eu = () => J.times[ix()];
-const cego = () => J.modo === 'Difícil' && J.fase !== 'fim';
+const cego = () => J.modo === 'Difícil' && J.fase !== 'fim' && J.fase !== 'trofeus';
 const salvar = () => { if (J.online || J.temp) return; try { localStorage.setItem(CHAVE, JSON.stringify(J)); } catch {} };
 const usados = () => new Set(J.times.flatMap(t => [...t.elenco, ...t.banco].map(c => c.chave)));
 const botoes = (ops, atual, acao, rot = o => o) => `<div class="linha">${ops.map(o => `<button data-a="${acao}" data-v="${o}" aria-pressed="${o === atual}">${rot(o)}</button>`).join('')}</div>`;
@@ -117,9 +118,12 @@ const meuJogo = () => J.cal[J.rodada].find(p => p.includes(ix()));
 
 const minuto = p => p.min ?? (p.vistos >= p.ev.length ? (p.tempo + 1) * 45 : p.ev[p.vistos - 1]?.min || p.tempo * 45);
 const vistos = p => p.ev.filter(e => e.min <= minuto(p));
-const vivo = p => { if (!p.outros) return ''; const m = minuto(p), meu = J.grupos && !J.mata ? J.grupos[meuGrupo()] : [];
-  const l = J.cal[J.rodada].map(([a, b], i) => ({ a, b, g: p.outros[i]?.filter(e => e.min <= m), l: placarPen(p, i) })).filter(x => x.g).sort((x, y) => meu.includes(y.a) - meu.includes(x.a));
-  return l.length ? janela('Outros jogos', `<ul class="vivo">${l.map(({ a, b, g, l }) => `<li class="${g.length && m < 90 && m - g.at(-1).min < 4 ? 'novo' : ''}"><span>${nomes(a)}</span><b>${conta(g, true)} x ${conta(g, false)}</b><span>${nomes(b)}${m >= 90 && l ? `<small>${l}</small>` : ''}</span></li>`).join('')}</ul>`, 'ao vivo') : ''; };
+const vivo = p => { if (!p.outros) return ''; const m = minuto(p), grupos = J.grupos && !J.mata, meu = doJogo(p);
+  const l = J.cal[J.rodada].map(([a, b], i) => ({ a, b, i, g: (i === meu && grupos ? p.ev : p.outros[i])?.filter(e => e.min <= m), l: placarPen(p, i) })).filter(x => x.g);
+  const lista = l => `<ul class="vivo">${l.map(({ a, b, i, g, l }) => { const u = g.filter(e => e.gol).at(-1); return `<li class="${u && m < 90 && m - u.min < 4 ? 'novo' : ''}${i === meu ? ' eu' : ''}"><span>${nomes(a)}</span><b>${conta(g, true)} x ${conta(g, false)}</b><span>${nomes(b)}${m >= 90 && l ? `<small>${l}</small>` : ''}</span></li>`; }).join('')}</ul>`;
+  if (grupos) return janela('Jogos da rodada', J.grupos.map((g, k) => `<h3>Grupo ${'ABCDEFGH'[k]} ${g.includes(ix()) ? '<small>seu grupo</small>' : ''}</h3>${lista(l.filter(x => g.includes(x.a)))}`).join(''), 'ao vivo');
+  return l.length ? janela('Outros jogos', lista(l), 'ao vivo') : ''; };
+
 // Pênaltis: p.bat conta as batidas já mostradas.
 const doJogo = p => J.cal[J.rodada].findIndex(x => x[0] === p.a);
 const comGente = p => (p.pens || []).map((l, i) => l && J.cal[J.rodada][i].some(x => !J.times[x].cpu) ? i : -1).filter(i => i >= 0);
@@ -154,6 +158,36 @@ const meuTime = () => { const t = eu(), imp = t.elenco.filter(c => c.nat); if (p
     ${imp.length ? `<div class="recado">${imp.map(c => `${esc(c.nome)} foi para ${SETOR[c.pos]}`).join('. ')}.</div>` : ''}
     <p class="obs">${pego ? `Agora toque em quem troca com ${esc(achar(pego).nome)}.` : 'Para trocar, arraste um jogador para cima do outro. Ou toque em um e depois no outro.'}</p>
     <div class="elenco"><div><h3>Titulares</h3><ul class="lista">${porPosicao(t.elenco).map(linhaTime).join('')}</ul></div>${t.banco.length ? `<div><h3>Banco</h3><ul class="lista">${porPosicao(t.banco).map(linhaTime).join('')}</ul></div>` : ''}</div>`, cego() ? t.forma : `média ${geral(t)}`); };
+
+// Sala de troféus: cada título fica guardado neste aparelho, com o time e todos os jogos.
+const ESTANTE = 'terrao-trofeus', estante = () => { try { return JSON.parse(localStorage.getItem(ESTANTE)) || []; } catch { return []; } };
+function guardarTrofeu(S) {
+  const i = S.eu || 0, t = S.times[i]; if (S.comp === 'liga' ? tabela(S.times)[0] !== t : S.campeao !== i) return;
+  const l = estante(), id = [S.comp, t.nome, t.GP, t.GC, ...t.elenco.map(c => c.chave).sort()].join(); if (l.some(x => x.id === id)) return;
+  const { nome, forma, elenco, banco, J, V, E, D, GP, GC, P } = t;
+  l.unshift({ id, quando: Date.now(), comp: S.comp, modo: S.modo || 'Normal', turma: S.turma || [], time: { nome, forma, elenco, banco, J, V, E, D, GP, GC, P },
+    jogos: (S.res || []).flatMap(([f, js]) => js.filter(x => x[0] === i || x[1] === i).map(([a, b, x, y, p, q]) => a === i ? [f, S.times[b].nome, x, y, p, q] : [f, S.times[a].nome, y, x, q, p])) });
+  try { localStorage.setItem(ESTANTE, JSON.stringify(l)); } catch {}
+}
+const dia = q => new Date(q).toLocaleDateString('pt-BR');
+
+// Som da torcida: comemora o seu gol e lamenta o que você toma. O navegador só deixa tocar depois do primeiro toque na tela.
+let audio = null, sons = {}, tocandoSom = null, ouvido = null, comSom = true; try { comSom = localStorage.getItem('terrao-som') !== '0'; } catch {}
+function ligarSom() { if (!comSom) return;
+  if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A();
+    for (const n of ['gol', 'lamento']) fetch(n + '.mp3').then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b, x => { sons[n] = x; })).catch(() => {}); }
+  if (audio.state !== 'running') audio.resume().catch(() => {}); }
+function tocar(n) {
+  if (tocandoSom) { const { g, f } = tocandoSom; g.gain.setTargetAtTime(0, audio.currentTime, .08); f.stop(audio.currentTime + .5); tocandoSom = null; }
+  if (!n || !comSom || !sons[n] || document.hidden) return; const f = audio.createBufferSource(), g = audio.createGain(); f.buffer = sons[n]; f.connect(g).connect(audio.destination); f.start(); tocandoSom = { g, f }; }
+// Toca pelo que aconteceu no seu jogo desde a última vez. Quando a partida pula lances, fica quieto.
+function torcida() {
+  const p = J.jogo; if (J.fase !== 'jogo' || (p.a !== ix() && p.b !== ix())) return ouvido = null;
+  const k = `${J.rodada}|${p.a}|${p.b}`, m = minuto(p), bat = p.bat || 0, de = ouvido; ouvido = { k, m, bat }; if (de?.k !== k || m < de.m) return;
+  const e = m - de.m <= 6 && p.ev.filter(e => e.gol && e.min > de.m && e.min <= m).at(-1), x = bat === de.bat + 1 && p.pens?.[doJogo(p)]?.[bat - 1];
+  if (e) tocar(e.casa === (p.a === ix()) ? 'gol' : 'lamento'); else if (x) tocar((x.casa === (p.a === ix())) === x.fez ? 'gol' : 'lamento');
+}
+const iconeSom = () => { som.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>${comSom ? '<path d="M16 9q3 3 0 6M18.5 6q6 6 0 12"/>' : '<path d="M16 9l6 6M22 9l-6 6"/>'}</svg>`; som.setAttribute('aria-pressed', comSom); som.title = comSom ? 'Som ligado' : 'Som desligado'; };
 
 const seguir = (acao, rotulo) => J.online ? J.online(acao) : `<button class="sim" data-a="${acao}">${rotulo}</button>`;
 
@@ -190,7 +224,13 @@ const TELAS = {
     <ul class="lances ${p.pausa ? 'parado' : fim ? '' : 'rolando'}">${v.map(e => `<li class="${e.gol ? 'gol' : ''}">${e.min}' ${e.gol ? `Gol do ${esc((e.casa ? A : B).nome)}! ${esc(e.quem)}` : `${esc(e.quem)} finaliza e ${esc(e.goleiro)} defende`}</li>`).reverse().join('') || '<li>Bola rolando.</li>'}</ul></div></section>${escalacoes(mexe ? [p.a === ix() ? B : A] : [A, B])}</div><div>${mexe ? meuTime() : ''}${pens.filter(i => i !== doJogo(p)).map(i => janela(J.cal[J.rodada][i].map(nomes).join(' x '), painelPen(p, i))).join('')}${vivo(p)}</div></div>`; },
   fim: () => { const t = eu(), copa = J.comp !== 'liga', tb = copa ? null : tabela(J.times), l = copa ? 0 : tb.indexOf(t) + 1, g = copa ? J.campeao === ix() : l === 1;
     const titulo = g ? `${esc(t.nome)} é campeão${copa ? ` da ${COMPS[J.comp].nome}` : ''}!` : copa ? `${esc(t.nome)} caiu ${J.caiu}` : `${esc(t.nome)} terminou em ${l}º`;
-    return `<div class="duas"><div>${janela(COMPS[J.comp].nome, `${g ? TACA : ''}<h2>${titulo}</h2>${copa && J.recado ? `<p>${esc(J.recado)}</p>` : ''}<p>${resumo(t)}${g ? '' : ` O título ficou com ${copa ? nomes(J.campeao) : esc(tb[0].nome)}.`}</p><div class="linha">${seguir('novo', 'Jogar de novo')}</div>${copa ? J.grupos ? painelGrupo() : '' : classif(J.times)}`)}</div>${janela(esc(t.nome), campo(t.forma, t.elenco), `média ${geral(t)}`)}</div>`; },
+    return `<div class="duas"><div>${janela(COMPS[J.comp].nome, `${g ? TACA : ''}<h2>${titulo}</h2>${copa && J.recado ? `<p>${esc(J.recado)}</p>` : ''}<p>${resumo(t)}${g ? '' : ` O título ficou com ${copa ? nomes(J.campeao) : esc(tb[0].nome)}.`}</p><div class="linha">${seguir('novo', 'Jogar de novo')}</div>${g ? '<p class="obs">O título está guardado na sala de troféus, na tela inicial.</p>' : ''}${copa ? J.grupos ? painelGrupo() : '' : classif(J.times)}`)}</div>${janela(esc(t.nome), campo(t.forma, t.elenco), `média ${geral(t)}`)}</div>`; },
+  trofeus: () => { const l = estante(), x = l[J.ver], volta = `<div class="linha"><button data-a="fecharTrofeu">Voltar</button></div>`;
+    if (!x) return janela('Sala de troféus', l.length ? `<p>${q(l.length, 'título', 'títulos')}: ${Object.keys(COMPS).map(c => [COMPS[c].nome, l.filter(t => t.comp === c).length]).filter(c => c[1]).map(c => `${c[0]} ${c[1]}`).join(', ')}. Toque em um para ver a campanha.</p>
+      <div class="estante">${l.map((t, i) => `<button data-a="verTrofeu" data-v="${i}">${TACA}<b>${esc(t.time.nome)}</b><span>${COMPS[t.comp].nome}</span><small>${dia(t.quando)}${t.modo === 'Difícil' ? ', no difícil' : ''}${t.turma.length ? ', com amigos' : ''}</small></button>`).join('')}</div>${volta}` : `<p>Nenhum título ainda. Quando você for campeão, a taça aparece aqui, com o time e todos os jogos.</p>${volta}`);
+    return `<div class="duas"><div>${janela(COMPS[x.comp].nome, `${TACA}<h2>${esc(x.time.nome)}</h2><p>Campeão em ${dia(x.quando)}, no modo ${x.modo.toLowerCase()}${x.turma.length ? `, com ${esc(x.turma.join(', '))}` : ''}.</p><p>${resumo(x.time)}</p>${volta}`)}
+      ${janela('Campanha', x.jogos.length ? `<ul class="campanha">${x.jogos.map(([f, r, a, b, p, z]) => { const k = a - b || (p ?? 0) - (z ?? 0); return `<li><span><small>${f}</small>${esc(r)}</span><b class="${k > 0 ? 'v' : k < 0 ? 'd' : ''}">${a} x ${b}</b>${p == null ? '' : `<small>${p} x ${z} nos pênaltis</small>`}</li>`; }).join('')}</ul>` : '<p>Este título é de antes da sala de troféus, então os jogos não foram guardados.</p>')}</div>
+      <div>${janela('O time', campo(x.time.forma, x.time.elenco), `${x.time.forma}, média ${geral(x.time)}`)}${x.time.banco.length ? janela('Banco', `<ul class="reservas">${x.time.banco.map(c => `<li><span class="pos ${c.pos}">${c.pos}</span>${esc(c.nome)}</li>`).join('')}</ul>`) : ''}</div></div>`; },
 };
 
 // As duas escalações embaixo do jogo, só com os nomes. Enquanto você mexe no seu time, que aparece ao lado, fica só a do adversário.
@@ -198,9 +238,9 @@ const escalacoes = l => janela(l.length > 1 ? 'Escalações' : 'Adversário', `<
 
 function mostrar(topo) {
   if (tocando || arrasto) { espera = { topo: espera?.topo || topo }; return; } // com o dedo na tela não redesenha, senão o toque se perde
-  espera = null; clearTimeout(relogio); const foco = document.activeElement?.dataset;
-  const html = TELAS[J.fase](); if (html !== desenhado || topo) tela.innerHTML = desenhado = html; batVista = J.jogo?.bat || 0; novo.hidden = J.fase === 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
-  situacao.textContent = J.situacao !== undefined ? J.situacao : J.fase === 'inicio' ? '' : (J.fase === 'escolha' ? `Escolha ${eu().elenco.length + eu().banco.length + 1} de ${11 + BANCO}, ` : J.fase === 'fim' ? '' : `${fase()}, `) + COMPS[J.comp].nome;
+  espera = null; clearTimeout(relogio); if (J.fase === 'fim') guardarTrofeu(J); torcida(); const foco = document.activeElement?.dataset;
+  const html = TELAS[J.fase](); if (html !== desenhado || topo) tela.innerHTML = desenhado = html; batVista = J.jogo?.bat || 0; novo.hidden = J.fase === 'inicio' || J.fase === 'trofeus'; trofeus.hidden = J.fase !== 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
+  situacao.textContent = J.situacao !== undefined ? J.situacao : J.fase === 'inicio' ? '' : J.fase === 'trofeus' ? 'Sala de troféus' : (J.fase === 'escolha' ? `Escolha ${eu().elenco.length + eu().banco.length + 1} de ${11 + BANCO}, ` : J.fase === 'fim' ? '' : `${fase()}, `) + COMPS[J.comp].nome;
   if (topo) scrollTo(0, 0); else if (foco?.a) tela.querySelector(`[data-a="${foco.a}"]${foco.v ? `[data-v="${foco.v}"]` : ''}`)?.focus({ preventScroll: true });
   if (!J.online && J.fase === 'jogo' && !J.jogo.pausa && minuto(J.jogo) < (J.jogo.tempo + 1) * 45) relogio = setTimeout(tique, topo ? 500 : 140);
   else if (!J.online && J.fase === 'jogo' && !J.jogo.pausa && (J.jogo.bat || 0) < passosPen(J.jogo)) relogio = setTimeout(() => { J.jogo.bat = (J.jogo.bat || 0) + 1; mostrar(); }, 1600);
@@ -215,7 +255,7 @@ function marcar(min) {
   const p = J.jogo, antes = minuto(p), novo = e => e.min > antes && e.min <= min; p.min = min;
   const meu = p.ev.filter(novo);
   if (meu.length || min >= (p.tempo + 1) * 45 || p.outros?.some(o => o?.some(e => novo(e) || novo({ min: e.min + 4 })))) mostrar();
-  else { document.getElementById('min').textContent = min + "'"; document.getElementById('barra').style.setProperty('--v', min / .9 + '%'); }
+  else { torcida(); document.getElementById('min').textContent = min + "'"; document.getElementById('barra').style.setProperty('--v', min / .9 + '%'); }
   return meu;
 }
 const estiloCpu = t => Math.random() < .7 ? t.estilo : sorteia(ESTILOS);
@@ -259,10 +299,13 @@ const ACOES = {
     const meus = J.grupos && !J.mata ? J.grupos[meuGrupo()] : null;
     J.ultimos = jogos.map(([a, b], i) => [a, `${J.times[a].nome} ${pl[i].join(' x ')} ${J.times[b].nome}${p.pens?.[i] ? ` (${gols(p.pens[i]).join(' x ')} nos pênaltis)` : ''}`]).filter(x => !meus || meus.includes(x[0])).map(x => x[1]);
     if (meus) J.finalGrupo = tabela(meus.map(i => J.times[i])).map(t => [t.nome, !t.cpu, t.P]);
-    J.jogo = null; let fim = avancar(J, pl, p.pens);
+    anotar(J, pl, p.pens); J.jogo = null; let fim = avancar(J, pl, p.pens);
     if (J.caiu && !fim) { terminar(J); fim = true; }
     J.fase = fim ? 'fim' : 'rodada'; mostrar(true);
   },
+  trofeus: () => { J = { ...J, fase: 'trofeus', ver: null }; mostrar(true); },
+  verTrofeu: v => { J.ver = +v; mostrar(true); },
+  fecharTrofeu: () => { if (J.ver != null) J.ver = null; else J.fase = 'inicio'; mostrar(true); },
   novo: () => { J = { ...inicio, comp: J.comp, modo: J.modo || 'Normal', nome: eu().nome, forma: eu().forma }; mostrar(true); },
 };
 // Arrastar: com o mouse, ou pela alça, começa na hora; com o dedo no nome, depois de segurar um instante, para não atrapalhar a rolagem.
@@ -291,6 +334,9 @@ document.addEventListener('touchmove', e => { if (arrasto?.fantasma) e.preventDe
 tela.addEventListener('contextmenu', e => { if (e.target.closest('.elenco')) e.preventDefault(); });
 tela.addEventListener('dragstart', e => e.preventDefault());
 tela.addEventListener('click', e => { if (Date.now() - soltou < 80) return; const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACOES[b.dataset.a](b.dataset.v); });
+document.addEventListener('pointerup', ligarSom); document.addEventListener('keydown', ligarSom);
+som.onclick = () => { comSom = !comSom; try { localStorage.setItem('terrao-som', comSom ? '1' : '0'); } catch {} iconeSom(); if (comSom) { ligarSom(); tocar('gol'); } else tocar(null); }; iconeSom();
+trofeus.onclick = () => ACOES.trofeus();
 tela.addEventListener('input', e => { if (e.target.id === 'nome') { J.nome = e.target.value; salvar(); } });
 let certeza; novo.onclick = () => { // segundo toque confirma
   if (J.online) return ACOES.sair();
@@ -305,6 +351,7 @@ Promise.all(['elencos.json', 'continente.json'].map(f => fetch(f).then(r => { if
     s?.times?.[0].elenco.forEach(c => escalar(c, c.pos)); return s; }; // refaz a perda de quem está fora de posição
   // online.js só existe no site: acrescenta a sala com amigos
   window.TerraoOnline?.({ TELAS, ACOES, base, fora, janela, camisa, campo, botoes, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
+  if (J?.fase === 'fim') guardarTrofeu(velho(J)); // título ganho antes de existir a sala de troféus
   const ligar = s => { if (J?.online) return; J = window.TERRAO ? { ...inicio, temp: true } : velho(s?.fase ? s : J?.fase ? J : { ...inicio }); mostrar(); };
   const h = window.claude?.hot; h?.snapshot?.(() => J); h?.ready ? h.ready(ligar) : ligar(h?.data);
 }).catch(() => { tela.innerHTML = '<p>Não consegui carregar os elencos. Recarregue a página.</p>'; });

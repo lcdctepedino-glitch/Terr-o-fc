@@ -1,5 +1,5 @@
 // Com internet, usa sempre a versão nova do site. Sem internet, abre a última guardada (dá para jogar sozinho).
-const GUARDA = 'terrao', ARQUIVOS = ['./', 'config.js', 'motor.js', 'sala.js', 'online.js', 'elencos.json', 'continente.json'];
+const GUARDA = 'terrao', ARQUIVOS = ['./', 'config.js', 'motor.js', 'sala.js', 'online.js', 'elencos.json', 'continente.json', 'gol.mp3', 'lamento.mp3'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(GUARDA).then(c => c.addAll(ARQUIVOS))); });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {

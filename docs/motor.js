@@ -184,6 +184,11 @@ function disputas(S, placares) {
     return m && (m.unico ? x === y : m.ida && m.ida[i][0] + y === m.ida[i][1] + x) ? penaltis(S.times[a], S.times[b]) : null; });
 }
 
+const nomeFase = S => S.comp === 'liga' ? `Rodada ${S.rodada + 1}` : S.mata ? `${S.mata.nome}${S.mata.unico ? '' : S.mata.ida ? ', volta' : ', ida'}` : `Fase de grupos, rodada ${S.rodada + 1}`;
+// Guarda os jogos das pessoas nesta rodada, para a sala de troféus: S.res = [[fase, [[a, b, gols a, gols b, pênaltis a?, b?]]]]. Chamar antes de avancar.
+function anotar(S, placares, pens) {
+  (S.res ??= []).push([nomeFase(S), S.cal[S.rodada].map(([a, b], i) => [a, b, ...placares[i], ...(pens?.[i] ? gols(pens[i]) : [])]).filter(([a, b]) => !S.times[a].cpu || !S.times[b].cpu)]);
+}
 const prep = m => m.pares.length > 8 ? 'nos' : m.pares.length > 2 ? 'nas' : 'na';
 // Recebe os placares da rodada, na ordem de S.cal[S.rodada], e os pênaltis de disputas (sem eles, sorteia na hora). Devolve true quando a competição acaba.
 // avisos[i] é o recado para o time i; quedas[i] = [onde caiu, recado]. recado e caiu são os do time 0.
@@ -218,4 +223,4 @@ const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.to
 // Você caiu: simula o resto para saber quem é campeão.
 function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], S.mata?.unico)))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato };
+if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar };
