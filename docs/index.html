@@ -356,7 +356,7 @@ Promise.all(['elencos.json', 'continente.json', 'selecoes.json'].map(f => fetch(
     s?.times?.forEach(t => { if (!t.banco) { t.banco = []; if (!FORM[t.forma].n.LAT) t.elenco.forEach(c => { if (c.pos === 'LAT') c.pos = 'MEI'; }); } }); // e antes do banco de reservas 
     s?.times?.[0].elenco.forEach(c => escalar(c, c.pos)); return s; }; // refaz a perda de quem está fora de posição
   // online.js só existe no site: acrescenta a sala com amigos
-  window.TerraoOnline?.({ TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
+  window.TerraoOnline?.({ TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc, classif, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
   if (J?.fase === 'fim') guardarTrofeu(velho(J)); // título ganho antes de existir a sala de troféus
   const ligar = s => { if (J?.online) return; J = window.TERRAO ? { ...inicio, temp: true } : velho(s?.fase ? s : J?.fase ? J : { ...inicio }); mostrar(); };
   const h = window.claude?.hot; h?.snapshot?.(() => J); h?.ready ? h.ready(ligar) : ligar(h?.data);

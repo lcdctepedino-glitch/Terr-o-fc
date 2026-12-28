@@ -26,6 +26,14 @@ for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 3, 7, 
   const S = L.abrirSala(E, jogs, base, fora); jogs.forEach((_, i) => assert.equal(S.res.flatMap(x => x[1]).filter(x => x[0] === i || x[1] === i).length, S.times[i].J, 'todos os jogos anotados')); if (comp === 'liga') { assert.equal(S.rodada, S.cal.length); S.times.forEach(t => assert.equal(t.J, S.cal.length)); } else { assert(S.campeao >= 0); S.times.forEach((t, i) => assert.equal(!!S.quedas[i], i !== S.campeao)); }
   assert.equal(S.times.reduce((a, t) => a + t.GP - t.GC, 0), 0); console.log(comp, n, 'pessoas,', r, 'rodadas com gente,', S.cal.length, 'no total');
 }
+// Liga só entre amigos: ninguém do computador, cada um pega todos os outros o mesmo número de vezes, e no ímpar um folga
+if (QUAIS.includes('liga')) for (const n of [2, 3, 4, 5, 7, 10, 11, 32]) {
+  const jogs = [...Array(n).keys()].map(i => ({ id: 'p' + i, nome: 'P' + i, dados: {} })); let agora = 1e12, E = { ...L.novaSala('liga', 'Normal'), dono: 'p0' }; E.cfg.adv = L.ADV[1];
+  E = L.montarCampeonato(L.comecarEscolha(E, agora), jogs, agora, clubes, fora); assert.equal(E.S.times.length, n); assert(E.S.times.every(t => t.h));
+  const turnos = n + n % 2 > 10 ? 1 : 2, vs = {}; E.S.cal.forEach(r => { assert.equal(r.length, Math.floor(n / 2)); assert.equal(new Set(r.flat()).size, r.length * 2); r.forEach(p => { const k = [...p].sort((a, b) => a - b).join(); vs[k] = (vs[k] || 0) + 1; }); });
+  assert.equal(Object.keys(vs).length, n * (n - 1) / 2); assert(Object.values(vs).every(v => v === turnos));
+  for (let i = 0; E.fase !== 'fim'; i++) { assert(i < 300); agora += 200000; E = L.proximoPasso(E, jogs, [], agora, clubes, fora) || E; } E.S.times.forEach(t => assert.equal(t.J, (n - 1) * turnos)); console.log('só amigos', n);
+}
 // Draft: ordem vai e volta, ninguém leva a mesma pessoa em ano nenhum, e o computador também não
 const anos = {}; for (const [k, l] of Object.entries(clubes)) for (const x of l) (anos[x[0]] ??= []).push(x[0] + '|' + k);
 for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 5, 12, ...(quem === QUEM[0] ? [32] : [])]) {
