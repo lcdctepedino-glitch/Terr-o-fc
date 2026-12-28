@@ -53,7 +53,7 @@ const estiloDe = t => t.cpu && Math.random() > .7 ? sorteia(ESTILOS) : t.estilo;
 function jogarTempo(E, jogs, tempo, agora, base, fora) {
   const S = abrirSala(E, jogs, base, fora), antes = E.jogo;
   const est = S.cal[S.rodada].map(([a, b], i) => [a, b].map((x, k) => tempo && S.times[x].cpu ? antes.est[i][k] : estiloDe(S.times[x])));
-  const ev = S.cal[S.rodada].map(([a, b], i) => { const l = meioTempo({ ...S.times[a], estilo: est[i][0] }, { ...S.times[b], estilo: est[i][1] }, tempo, S.mata?.unico);
+  const ev = S.cal[S.rodada].map(([a, b], i) => { const l = meioTempo({ ...S.times[a], estilo: est[i][0] }, { ...S.times[b], estilo: est[i][1] }, tempo, neutro(S));
     return [...(antes?.ev[i] || []), ...(S.times[a].h || S.times[b].h ? l : l.filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol })))]; });
   // nos jogos só do computador basta o resultado de cada batida
   const pens = tempo ? disputas(S, ev.map(l => [conta(l, true), conta(l, false)])).map((l, i) => l && !S.cal[S.rodada][i].some(x => S.times[x].h) ? l.map(({ casa, fez }) => ({ casa, fez })) : l) : null;
@@ -87,7 +87,7 @@ function voltarJogo(E, jogs, id, tempo, mudou, agora, base, fora) {
   if (mudou && m < (tempo + 1) * 45) {
     const S = abrirSala(E, jogs, base, fora), i = S.times.findIndex(t => t.h === id), k = S.cal[S.rodada].findIndex(x => x.includes(i)), [a, b] = S.cal[S.rodada][k];
     jogo.est = jogo.est.map((e, x) => x === k ? e.map((v, y) => [a, b][y] === i ? S.times[i].estilo : v) : e);
-    jogo.ev = jogo.ev.map((l, x) => x === k ? [...l.filter(e => e.min <= m), ...meioTempo({ ...S.times[a], estilo: jogo.est[k][0] }, { ...S.times[b], estilo: jogo.est[k][1] }, tempo, S.mata?.unico, m)] : l);
+    jogo.ev = jogo.ev.map((l, x) => x === k ? [...l.filter(e => e.min <= m), ...meioTempo({ ...S.times[a], estilo: jogo.est[k][0] }, { ...S.times[b], estilo: jogo.est[k][1] }, tempo, neutro(S), m)] : l);
     if (tempo) { const novos = disputas(S, jogo.ev.map(l => [conta(l, true), conta(l, false)])); jogo.pens = jogo.pens.map((l, x) => x === k ? novos[k] : l); }
     jogo.paradas = { ...jogo.paradas, [i]: (jogo.paradas?.[i] || 0) + 1 };
   }

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terrão FC</title>
-<meta name="claude:search" content="Jogo solo de futebol em português: a cada vez sai um clube brasileiro e um ano, de 1980 a 2026, e a pessoa escolhe um jogador real até fechar 11 titulares e 5 reservas. Depois disputa uma liga, uma copa nacional ou uma copa continental com grupos e mata-mata contra times históricos, mudando estilo, formação e jogadores entre os jogos e no intervalo. Visual de manager clássico de computador, com janelas, tabelas, cores dos clubes e a rodada inteira rolando ao vivo. Também: draft de futebol, manager, simulador, montar time.">
+<meta name="claude:search" content="Jogo solo de futebol em português: a cada vez sai um clube brasileiro e um ano, de 1950 a 2026, e a pessoa escolhe um jogador real até fechar 11 titulares e 5 reservas. Depois disputa uma liga, uma copa nacional ou uma copa continental com grupos e mata-mata contra times históricos, ou uma copa só com jogadores de seleções, mudando estilo, formação e jogadores entre os jogos e no intervalo. Visual de manager clássico de computador, com janelas, tabelas, cores dos clubes e a rodada inteira rolando ao vivo. Também: draft de futebol, manager, simulador, montar time.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light;--grama:#1d6b35;--grama2:#1a6130;--jan:#e4e1d3;--luz:#fffdf4;--sombra:#8d8976;--tinta:#1b1d17;--par:#f1eee2;--mata:#0d3b1e;--gol:#ffe14d;--barro:#b4532f}
@@ -59,13 +59,13 @@ footer{background:var(--mata);color:#fff;padding:14px max(16px,3vw);font-size:13
 </style></head><body>
 <header><h1>Terrão FC</h1><span id="situacao"></span><button id="trofeus" hidden>Troféus</button><button id="novo" hidden>Novo jogo</button><button id="som" aria-label="Som da torcida"></button></header>
 <main id="tela" aria-live="polite"><p>Carregando os elencos…</p></main>
-<footer id="creditos"><p>Fontes dos elencos: Wikipédia em português e em inglês (CC BY-SA 4.0), Wikidata e escalações do <a href="https://footballia.eu">Footballia</a> (1980 a 2002 e complemento até 2013); <a href="https://github.com/salimt/football-datasets">football-datasets</a>, com dados do Transfermarkt (2003 a 2013 e times sul-americanos de 2002 a 2025); <a href="https://github.com/henriquepgomide/caRtola">caRtola</a>, © 2016 Henrique Pinto Gomide, licença MIT (2014 a 2026). Som da torcida: <a href="https://freesound.org/s/611816/">Felix Blume</a> (Mineirão, 2021) e <a href="https://freesound.org/s/189823/">blaukreuz</a>, no Freesound, CC0. Campanhas: <a href="https://github.com/adaoduque/Brasileirao_Dataset">Brasileirao_Dataset</a>, de Adão Duque, CC BY 4.0.</p><p>As notas são calculadas para este jogo. Antes de 2014, e nos times de fora do Brasil, elas são estimadas, e alguns elencos estão incompletos. De 1980 a 2002, o ano de chegada ou saída de um jogador pode variar, e parte das posições foi estimada pelo número da camisa. Projeto de fãs, sem ligação com clubes, ligas ou atletas.</p></footer>
+<footer id="creditos"><p>Fontes dos elencos: Wikipédia em português e em inglês (CC BY-SA 4.0), Wikidata e escalações do <a href="https://footballia.eu">Footballia</a> (1950 a 2002 e complemento até 2013); <a href="https://github.com/salimt/football-datasets">football-datasets</a>, com dados do Transfermarkt (2003 a 2013 e times sul-americanos de 2002 a 2025); <a href="https://github.com/henriquepgomide/caRtola">caRtola</a>, © 2016 Henrique Pinto Gomide, licença MIT (2014 a 2026). Seleções: <a href="https://github.com/jfjelstul/worldcup">Fjelstul World Cup Database</a>, © 2023 Joshua C. Fjelstul, CC BY-SA 4.0 (1950 a 2022), Wikipédia em inglês (2026) e Wikidata; o arquivo de seleções do jogo segue a mesma licença. Som da torcida: <a href="https://freesound.org/s/611816/">Felix Blume</a> (Mineirão, 2021) e <a href="https://freesound.org/s/189823/">blaukreuz</a>, no Freesound, CC0. Campanhas: <a href="https://github.com/adaoduque/Brasileirao_Dataset">Brasileirao_Dataset</a>, de Adão Duque, CC BY 4.0.</p><p>As notas são calculadas para este jogo. Antes de 2014, e nos times de fora do Brasil, elas são estimadas, e alguns elencos estão incompletos. De 1950 a 2002, o ano de chegada ou saída de um jogador pode variar, e parte das posições foi estimada pelo número da camisa. Projeto de fãs, sem ligação com clubes, ligas ou atletas.</p></footer>
 <script src="motor.js"></script>
 <script>{
 const tela = document.getElementById('tela'), novo = document.getElementById('novo'), situacao = document.getElementById('situacao'), creditos = document.getElementById('creditos');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NOME = { GOL:'Goleiros', ZAG:'Zagueiros', LAT:'Laterais', MEI:'Meias', ATA:'Atacantes' }, CHAVE = 'terrao-v1';
-let base, fora, J = null, relogio;
+let base, fora, sel, J = null, relogio;
 const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas ficam escondidas até você fechar o time. Vale o que você sabe de futebol.' };
 const inicio = { fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
 const ix = () => J.eu || 0; // seu lugar em J.times: 0 sozinho, outro na sala online
@@ -76,7 +76,7 @@ const usados = () => new Set(J.times.flatMap(t => [...t.elenco, ...t.banco].map(
 const botoes = (ops, atual, acao, rot = o => o) => `<div class="linha">${ops.map(o => `<button data-a="${acao}" data-v="${o}" aria-pressed="${o === atual}">${rot(o)}</button>`).join('')}</div>`;
 
 // Cores de camisa de cada clube: corpo e detalhe
-const CORES = Object.fromEntries(`América-MG 0b7a3b 111111|América-RJ c8102e ffffff|Athletico-PR c8102e 111111|Atlético-GO c8102e 111111|Atlético-MG 111111 ffffff|Avaí 0a5cb8 ffffff|Bahia 0a5cb8 d5202b|Bangu ffffff d5202b|Botafogo 111111 ffffff|Bragantino ffffff 111111|CSA 0a4a9e ffffff|Ceará 111111 ffffff|Chapecoense 0b7a3b ffffff|Corinthians ffffff 111111|Coritiba ffffff 0b6b3a|Criciúma f5c400 111111|Cruzeiro 0a3fa0 ffffff|Cuiabá f5c400 0b6b3a|Figueirense 111111 ffffff|Flamengo c8102e 111111|Fluminense 7d1535 0b6b3a|Fortaleza 0a4a9e d5202b|Gama 0b7a3b ffffff|Goiás 0b7a3b ffffff|Grêmio 1b8fd6 111111|Guarani 0b7a3b ffffff|Inter de Limeira ffffff 111111|Internacional c8102e ffffff|Ipatinga 0b7a3b ffffff|Joinville d5202b 111111|Juventude 0b7a3b ffffff|Mirassol f5c400 0b6b3a|Náutico d5202b ffffff|Palmeiras 0b6b3a ffffff|Paraná 0a4a9e d5202b|Paysandu 58b5e8 ffffff|Ponte Preta ffffff 111111|Portuguesa d5202b 0b7a3b|Remo 0b2350 ffffff|Santa Cruz 111111 d5202b|Santo André 0a4a9e f5c400|Santos ffffff 111111|Sport c8102e 111111|São Caetano 0a4a9e d5202b|São Paulo ffffff d5202b|União São João 0b7a3b ffffff|Vasco 111111 ffffff|Vitória c8102e 111111|Atlético Nacional 0b7a3b ffffff|Banfield 0b7a3b ffffff|Boca Juniors 0b3a8c f5c400|Cerro Porteño 0a3fa0 d5202b|Danubio ffffff 111111|Deportivo Cali 0b7a3b ffffff|Estudiantes d5202b ffffff|Godoy Cruz 0a4a9e ffffff|Huracán ffffff d5202b|Independiente c8102e ffffff|Lanús 6d1230 ffffff|Nacional ffffff 0a3fa0|Newell's Old Boys c8102e 111111|Patronato d5202b 111111|Peñarol f5c400 111111|Racing Club 7cc4ee ffffff|River Plate ffffff d5202b|Rosario Central 0a3fa0 f5c400|San Lorenzo 0b2f7a c8102e|Talleres 0b2350 ffffff|Tigre 0a4a9e d5202b|Tucumán 7cc4ee ffffff|Vélez Sarsfield ffffff 0a3fa0|Unidos da Laje e07b1a 111111|Real Boteco f5c400 8a3b12|Dínamo do Morro 5a2d91 ffffff|Sereno FC 7cc4ee 0b2350|Lanterna Acesa 111111 f5c400|Estrela do Barro 8a3b12 ffffff|Bola Murcha EC 7a7a72 ffffff`
+const CORES = Object.fromEntries(`Argélia ffffff 0b7a3b|Angola d5202b 111111|Argentina 7cc4ee ffffff|Austrália f5c400 0b6b3a|Áustria d5202b ffffff|Bélgica c8102e 111111|Bolívia 0b7a3b ffffff|Bósnia 0a4a9e f5c400|Brasil ffdf1a 0b7a3b|Bulgária ffffff 0b7a3b|Camarões 0b7a3b d5202b|Canadá d5202b ffffff|Chile d5202b 0a4a9e|China d5202b f5c400|Colômbia f5c400 0a4a9e|Costa Rica d5202b 0a4a9e|Croácia ffffff d5202b|Tchéquia d5202b 0a4a9e|Tchecoslováquia d5202b ffffff|Dinamarca d5202b ffffff|Alemanha Oriental 0a4a9e ffffff|Equador f5c400 0a4a9e|Egito d5202b 111111|El Salvador 0a4a9e ffffff|Inglaterra ffffff 0a2350|França 1f3f9e d5202b|Alemanha ffffff 111111|Gana ffffff 111111|Grécia ffffff 0a5cb8|Haiti 0a4a9e d5202b|Honduras ffffff 0a5cb8|Hungria c8102e 0b7a3b|Islândia 0a4a9e d5202b|Irã ffffff d5202b|Iraque 0b7a3b ffffff|Israel 0a5cb8 ffffff|Itália 1b5fc0 ffffff|Costa do Marfim e8731a 0b7a3b|Jamaica f5c400 111111|Japão 0a2f8a ffffff|Kuwait 0a5cb8 ffffff|México 0b6b3a d5202b|Marrocos c8102e 0b7a3b|Holanda f26a1b 111111|Nova Zelândia ffffff 111111|Nigéria 0b8a4b ffffff|Coreia do Norte d5202b ffffff|Irlanda do Norte 0b7a3b ffffff|Noruega d5202b 0a2350|Panamá d5202b 0a4a9e|Paraguai d5202b ffffff|Peru ffffff d5202b|Polônia ffffff d5202b|Portugal b5121b 0b6b3a|Catar 7d1535 ffffff|Irlanda 0b8a4b ffffff|Romênia f5c400 d5202b|Rússia d5202b ffffff|Arábia Saudita 0b7a3b ffffff|Escócia 0a2350 ffffff|Senegal ffffff 0b7a3b|Sérvia c8102e 0a4a9e|Sérvia e Montenegro 0a4a9e d5202b|Eslováquia 0a4a9e ffffff|Eslovênia ffffff 0b7a3b|África do Sul f5c400 0b7a3b|Coreia do Sul d5202b 111111|União Soviética c8102e ffffff|Espanha c8102e f5c400|Suécia f5c400 0a4a9e|Suíça d5202b ffffff|Togo f5c400 0b7a3b|Trinidad e Tobago d5202b 111111|Tunísia ffffff d5202b|Turquia d5202b ffffff|Ucrânia f5c400 0a5cb8|Emirados Árabes ffffff d5202b|Estados Unidos ffffff 0a2350|Uruguai 7cc4ee 111111|País de Gales d5202b 0b7a3b|Alemanha Ocidental ffffff 111111|Iugoslávia 0a4a9e ffffff|Zaire 0b7a3b f5c400|RD Congo 0a5cb8 d5202b|Cabo Verde 0a4a9e ffffff|Curaçao 0a4a9e f5c400|Jordânia ffffff d5202b|Uzbequistão ffffff 0a5cb8|América-MG 0b7a3b 111111|América-RJ c8102e ffffff|Athletico-PR c8102e 111111|Atlético-GO c8102e 111111|Atlético-MG 111111 ffffff|Avaí 0a5cb8 ffffff|Bahia 0a5cb8 d5202b|Bangu ffffff d5202b|Botafogo 111111 ffffff|Bragantino ffffff 111111|CSA 0a4a9e ffffff|Ceará 111111 ffffff|Chapecoense 0b7a3b ffffff|Corinthians ffffff 111111|Coritiba ffffff 0b6b3a|Criciúma f5c400 111111|Cruzeiro 0a3fa0 ffffff|Cuiabá f5c400 0b6b3a|Figueirense 111111 ffffff|Flamengo c8102e 111111|Fluminense 7d1535 0b6b3a|Fortaleza 0a4a9e d5202b|Gama 0b7a3b ffffff|Goiás 0b7a3b ffffff|Grêmio 1b8fd6 111111|Guarani 0b7a3b ffffff|Inter de Limeira ffffff 111111|Internacional c8102e ffffff|Ipatinga 0b7a3b ffffff|Joinville d5202b 111111|Juventude 0b7a3b ffffff|Mirassol f5c400 0b6b3a|Náutico d5202b ffffff|Palmeiras 0b6b3a ffffff|Paraná 0a4a9e d5202b|Paysandu 58b5e8 ffffff|Ponte Preta ffffff 111111|Portuguesa d5202b 0b7a3b|Remo 0b2350 ffffff|Santa Cruz 111111 d5202b|Santo André 0a4a9e f5c400|Santos ffffff 111111|Sport c8102e 111111|São Caetano 0a4a9e d5202b|São Paulo ffffff d5202b|União São João 0b7a3b ffffff|Vasco 111111 ffffff|Vitória c8102e 111111|Atlético Nacional 0b7a3b ffffff|Banfield 0b7a3b ffffff|Boca Juniors 0b3a8c f5c400|Cerro Porteño 0a3fa0 d5202b|Danubio ffffff 111111|Deportivo Cali 0b7a3b ffffff|Estudiantes d5202b ffffff|Godoy Cruz 0a4a9e ffffff|Huracán ffffff d5202b|Independiente c8102e ffffff|Lanús 6d1230 ffffff|Nacional ffffff 0a3fa0|Newell's Old Boys c8102e 111111|Patronato d5202b 111111|Peñarol f5c400 111111|Racing Club 7cc4ee ffffff|River Plate ffffff d5202b|Rosario Central 0a3fa0 f5c400|San Lorenzo 0b2f7a c8102e|Talleres 0b2350 ffffff|Tigre 0a4a9e d5202b|Tucumán 7cc4ee ffffff|Vélez Sarsfield ffffff 0a3fa0|Unidos da Laje e07b1a 111111|Real Boteco f5c400 8a3b12|Dínamo do Morro 5a2d91 ffffff|Sereno FC 7cc4ee 0b2350|Lanterna Acesa 111111 f5c400|Estrela do Barro 8a3b12 ffffff|Bola Murcha EC 7a7a72 ffffff`
   .split('|').map(x => { const [, n, a, b] = x.match(/^(.*) (\w{6}) (\w{6})$/); return [n, ['#' + a, '#' + b]]; }));
 const cores = n => CORES[n] || ['#b4532f', '#ffe14d'];
 const corTime = t => t.cor || (t.cpu ? cores(t.nome.replace(/ \d{4}$/, '')) : ['#b4532f', '#ffe14d']);
@@ -100,9 +100,10 @@ function campo(forma, elenco) {
 const classif = ts => `<table><thead><tr><th></th><th>Time</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead><tbody>${tabela(ts).map((t, i) => `<tr class="${t === eu() ? 'eu' : ''}"><td>${i+1}</td><td>${camisa(t)}${esc(t.nome)}</td><td>${t.P}</td><td>${t.J}</td><td>${t.V}</td><td>${t.GP - t.GC}</td></tr>`).join('')}</tbody></table>`;
 const q = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
 const resumo = t => `${q(t.V, 'vitória', 'vitórias')}, ${q(t.E, 'empate', 'empates')} e ${q(t.D, 'derrota', 'derrotas')}, com ${q(t.GP, 'gol marcado', 'gols marcados')} e ${q(t.GC, 'sofrido', 'sofridos')}.`;
+const elencos = () => J.comp === 'selecoes' ? sel : base; // de onde saem os jogadores da escolha
 const nomes = i => esc(J.times[i].nome);
 const meuGrupo = () => J.grupos.findIndex(g => g.includes(ix()));
-const fase = () => J.comp === 'liga' ? `Rodada ${J.rodada + 1} de ${J.cal.length}` : J.mata ? `${J.mata.nome}${J.mata.unico ? ', jogo único' : J.mata.ida ? ', jogo de volta' : ', jogo de ida'}` : `Grupo ${'ABCDEFGH'[meuGrupo()]}, rodada ${J.rodada + 1} de 6`;
+const fase = () => J.comp === 'liga' ? `Rodada ${J.rodada + 1} de ${J.cal.length}` : J.mata ? `${J.mata.nome}${J.mata.unico ? ', jogo único' : J.mata.ida ? ', jogo de volta' : ', jogo de ida'}` : `Grupo ${'ABCDEFGH'[meuGrupo()]}, rodada ${J.rodada + 1} de ${J.comp === 'selecoes' ? 3 : 6}`;
 const chave = () => `<h3>${J.mata.nome} <small>${J.mata.ida ? 'placar da ida' : ''}</small></h3><ul class="chave">${J.mata.pares.map(([a, b], i) => `<li class="${a === ix() || b === ix() ? 'eu' : ''}"><span>${nomes(a)}</span><b>${J.mata.ida ? J.mata.ida[i].join(' x ') : 'x'}</b><span>${nomes(b)}</span></li>`).join('')}</ul>`;
 const painelGrupo = () => `<h3>Grupo ${'ABCDEFGH'[meuGrupo()]} <small>na fase de grupos</small></h3><ul class="chave">${J.finalGrupo.map((n, i) => `<li class="${n[1] ? 'eu' : ''}"><span>${i + 1}. ${esc(n[0])}</span><b>${n[2]} pts</b><span></span></li>`).join('')}</ul>`;
 const painel = () => J.comp === 'liga' ? classif(J.times) : J.mata ? chave() : `<h3>Grupo ${'ABCDEFGH'[meuGrupo()]} <small>dois passam</small></h3>${classif(J.grupos[meuGrupo()].map(i => J.times[i]))}`;
@@ -185,7 +186,7 @@ const seguir = (acao, rotulo) => J.online ? J.online(acao) : `<button class="sim
 
 const TELAS = {
   inicio: () => `<div class="duas"><section class="jan"><div class="tit clube"><span>Monte seu time e ganhe o terrão</span></div><div class="corpo">
-    <p>A cada vez sai um clube e um ano do Brasileirão. Você leva um jogador. Com 11 titulares e 5 reservas, começa a disputa.</p>
+    <p>A cada vez sai ${J.comp === 'selecoes' ? 'uma seleção e um ano de Copa do Mundo' : 'um clube brasileiro e um ano'}. Você leva um jogador. Com 11 titulares e 5 reservas, começa a disputa.</p>
     <label for="nome">Nome do seu time</label><input id="nome" maxlength="20" placeholder="Meu Time" value="${esc(J.nome)}">
     <span class="rot">Campeonato</span>${botoes(Object.keys(COMPS), J.comp, 'comp', o => COMPS[o].nome)}<p class="obs">${COMPS[J.comp].dica}</p>
     <span class="rot">Dificuldade</span>${botoes(Object.keys(MODOS), J.modo || 'Normal', 'modo')}<p class="obs">${MODOS[J.modo || 'Normal']}</p>
@@ -202,14 +203,14 @@ const TELAS = {
     ${cego() ? '' : `<div class="forcas">${barra('Ataque', forca(A).atq, forca(B).atq)}${barra('Defesa', forca(A).def, forca(B).def)}</div>`}
     <p>${r.cpu ? `${esc(r.nome)} costuma jogar no estilo <b>${r.estilo}</b>, mas às vezes muda.` : `O estilo de ${esc(r.nome)} é segredo até o intervalo.`}</p>
     <span class="rot">Seu estilo</span>${botoes(ESTILOS, t.estilo, 'estilo')}
-    <div class="linha">${seguir('jogar', 'Jogar')}</div>`, J.mata?.unico ? 'campo neutro' : a === ix() ? 'em casa' : 'fora de casa')}
+    <div class="linha">${seguir('jogar', 'Jogar')}</div>`, neutro(J) ? 'campo neutro' : a === ix() ? 'em casa' : 'fora de casa')}
     ${J.ultimos ? janela('Rodada anterior', `<ul class="lances">${J.ultimos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div><div>${janela(COMPS[J.comp].nome, painel())}${meuTime()}</div></div>`; },
   jogo: () => { const p = J.jogo, A = J.times[p.a], B = J.times[p.b], v = vistos(p), m = minuto(p), fim = m >= (p.tempo + 1) * 45;
     const adv = p.a === ix() ? p.estB : p.estA, vendo = p.a !== ix() && p.b !== ix(), pens = fim && p.tempo ? comGente(p) : [], meuPen = pens.includes(doJogo(p)), mexe = !vendo && (p.pausa || (fim && p.tempo === 0)), resta = PARADAS - (p.paradas || 0), batendo = pens.length && (p.bat || 0) < passosPen(p);
     const i = J.mata?.ida ? J.mata.pares.findIndex(x => x === J.mata.pares.find(y => y[0] === p.b && y[1] === p.a)) : -1, ag = i < 0 ? null : [J.mata.ida[i][1] + conta(v, true), J.mata.ida[i][0] + conta(v, false)];
     return `<div class="duas"><div><section class="jan"><div class="placar"><span style="border-color:${corTime(A)[0]}">${esc(A.nome)}</span><b>${conta(v, true)} x ${conta(v, false)}</b><span style="border-color:${corTime(B)[0]}">${esc(B.nome)}</span></div>
     <div class="tempo"><span id="min">${m}'</span><i id="barra" style="--v:${m / .9}%"></i></div><div class="corpo">
-    ${ag ? `<p>Placar agregado: ${ag[0]} x ${ag[1]}. Empate leva aos pênaltis.</p>` : J.mata?.unico ? '<p>Final em jogo único. Empate leva aos pênaltis.</p>' : ''}
+    ${ag ? `<p>Placar agregado: ${ag[0]} x ${ag[1]}. Empate leva aos pênaltis.</p>` : J.mata?.unico ? '<p>Jogo único. Empate leva aos pênaltis.</p>' : ''}
     ${vendo ? '<p>Você está assistindo.</p>' : ''}${p.pausa ? `<h2>Jogo parado</h2><p>Mude a formação, o estilo ou os jogadores. Só conta se você mudar alguma coisa.</p>${botoes(ESTILOS, eu().estilo, 'estilo')}<div class="linha"><button class="sim" data-a="voltar">Voltar ao jogo</button></div>${J.online ? '<p class="obs">O jogo volta sozinho em <b id="conta"></b> segundos.</p>' : ''}`
     : !fim ? `${p.parou ? `<p class="recado">${esc(p.parou)} parou o jogo para mexer no time. Volta em até <b id="conta"></b> segundos.</p>` : ''}<div class="linha">${vendo ? '' : `<button data-a="parar" ${resta > 0 ? '' : 'disabled'}>${resta > 0 ? `Parar e mudar o time (${resta})` : 'Sem paradas neste jogo'}</button>`}${J.online ? '' : '<button data-a="pular">Pular lances</button>'}</div>` : p.tempo === 0 ? vendo ? '<h2>Intervalo</h2>' : `<h2>Intervalo</h2><p>${esc(J.times[p.a === ix() ? p.b : p.a].nome)} está jogando no estilo <b>${adv}</b>. Quer mudar o seu estilo ou mexer no time?</p>${botoes(ESTILOS, eu().estilo, 'estilo')}<div class="linha">${seguir('segundo', 'Segundo tempo')}</div>` : batendo ? J.online ? '' : '<div class="linha"><button data-a="pular">Pular pênaltis</button></div>' : `<div class="linha">${seguir('encerrar', 'Fim de jogo, continuar')}</div>`}
     ${meuPen ? painelPen(p, doJogo(p)) + '<h3>Lances do jogo</h3>' : ''}
@@ -251,7 +252,7 @@ function marcar(min) {
   return meu;
 }
 const estiloCpu = t => Math.random() < .7 ? t.estilo : sorteia(ESTILOS);
-const meio = (tempo, de) => { const p = J.jogo; return meioTempo({ ...J.times[p.a], estilo: p.a ? p.estA : eu().estilo }, { ...J.times[p.b], estilo: p.b ? p.estB : eu().estilo }, tempo, J.mata?.unico, de); };
+const meio = (tempo, de) => { const p = J.jogo; return meioTempo({ ...J.times[p.a], estilo: p.a ? p.estA : eu().estilo }, { ...J.times[p.b], estilo: p.b ? p.estB : eu().estilo }, tempo, neutro(J), de); };
 const sortearPens = () => { const p = J.jogo; if (p.outros) p.pens = disputas(J, J.cal[J.rodada].map((_, i) => { const ev = p.outros[i] || p.ev; return [conta(ev, true), conta(ev, false)]; })); };
 
 const ACOES = {
@@ -266,18 +267,18 @@ const ACOES = {
     const formas = Object.keys(FORM);
     J = { fase:'escolha', comp:J.comp, modo:J.modo, trocas:3, rodada:0, cal: calendario(8), aviso:'', ultimos:null, jogo:null,
       times: [novoTime(J.nome.trim() || 'Meu Time', J.forma, J.estilo, false), ...(J.comp !== 'liga' ? [] : CPUS).map(n => novoTime(n, sorteia(formas), sorteia(ESTILOS), true))] };
-    J.sorteio = sortearElenco(base, eu(), usados()); mostrar(true);
+    J.sorteio = sortearElenco(elencos(), eu(), usados()); mostrar(true);
   },
-  trocar: () => { J.trocas--; J.sorteio = sortearElenco(base, eu(), usados(), J.sorteio.chave); mostrar(true); },
+  trocar: () => { J.trocas--; J.sorteio = sortearElenco(elencos(), eu(), usados(), J.sorteio.chave); mostrar(true); },
   pegar: v => {
     const u = usados(), c = J.sorteio.cartas[v]; contratar(eu(), c); u.add(c.chave);
-    const r = J.times.slice(1).map(t => [t, escolhaCpu(base, t, u)]).filter(x => x[1]).sort((a, b) => b[1].nota - a[1].nota)[0];
+    const r = J.times.slice(1).map(t => [t, escolhaCpu(elencos(), t, u)]).filter(x => x[1]).sort((a, b) => b[1].nota - a[1].nota)[0];
     J.aviso = !r ? '' : `${r[0].nome} levou ${r[1].nome} (${r[1].clube} ${r[1].ano}${cego() ? '' : `, nota ${r[1].nota}`}).`;
-    if (eu().elenco.length + eu().banco.length === 11 + BANCO) { J.fase = 'rodada'; J.sorteio = null; if (J.comp !== 'liga') iniciarCopa(J, base, fora); } else J.sorteio = sortearElenco(base, eu(), u);
+    if (eu().elenco.length + eu().banco.length === 11 + BANCO) { J.fase = 'rodada'; J.sorteio = null; if (J.comp !== 'liga') iniciarCopa(J, elencos(), fora); } else J.sorteio = sortearElenco(elencos(), eu(), u);
     mostrar(true);
   },
   jogar: () => { pego = null; const [a, b] = meuJogo(); J.jogo = { a, b, tempo:0, min:0, estA: estiloCpu(J.times[a]), estB: estiloCpu(J.times[b]) }; J.jogo.ev = meio(0);
-    J.jogo.outros = J.cal[J.rodada].map(([x, y]) => x === a ? null : [0, 1].flatMap(m => meioTempo(J.times[x], J.times[y], m, J.mata?.unico)).filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol }))); J.fase = 'jogo'; mostrar(true); },
+    J.jogo.outros = J.cal[J.rodada].map(([x, y]) => x === a ? null : [0, 1].flatMap(m => meioTempo(J.times[x], J.times[y], m, neutro(J))).filter(e => e.gol).map(({ min, casa, gol }) => ({ min, casa, gol }))); J.fase = 'jogo'; mostrar(true); },
   pular: () => { if (minuto(J.jogo) >= 90) J.jogo.bat = passosPen(J.jogo); else J.jogo.min = (J.jogo.tempo + 1) * 45; mostrar(); },
   parar: () => { pego = null; J.jogo.pausa = true; J.jogo.antes = retrato(eu()); mostrar(); },
   voltar: () => { pego = null; const p = J.jogo, m = minuto(p); p.pausa = false;
@@ -286,7 +287,7 @@ const ACOES = {
   encerrar: () => {
     const p = J.jogo;
     const jogos = J.cal[J.rodada], pl = jogos.map(([a, b], i) => { const A = J.times[a], B = J.times[b];
-      if (a !== p.a && !p.outros) return jogoCpu(A, B, J.mata?.unico);
+      if (a !== p.a && !p.outros) return jogoCpu(A, B, neutro(J));
       const ev = a === p.a ? p.ev : p.outros[i], g = [conta(ev, true), conta(ev, false)]; computar(A, B, ...g); return g; });
     const meus = J.grupos && !J.mata ? J.grupos[meuGrupo()] : null;
     J.ultimos = jogos.map(([a, b], i) => [a, `${J.times[a].nome} ${pl[i].join(' x ')} ${J.times[b].nome}${p.pens?.[i] ? ` (${gols(p.pens[i]).join(' x ')} nos pênaltis)` : ''}`]).filter(x => !meus || meus.includes(x[0])).map(x => x[1]);
@@ -301,10 +302,10 @@ const ACOES = {
   novo: () => { J = { ...inicio, comp: J.comp, modo: J.modo || 'Normal', nome: eu().nome, forma: eu().forma }; mostrar(true); },
 };
 // Arrastar: com o mouse, ou pela alça, começa na hora; com o dedo no nome, depois de segurar um instante, para não atrapalhar a rolagem.
-let arrasto = null, soltou = 0, tocando = false, espera = null, desenhado = '';
+let arrasto = null, soltou = 0, tocando = false, tirando, espera = null, desenhado = '';
 const desafogar = () => { if (espera && !tocando && !arrasto) mostrar(espera.topo); };
-const tirou = () => setTimeout(() => { tocando = false; desafogar(); }, 60); // o clique vem logo depois de tirar o dedo
-tela.addEventListener('pointerdown', () => tocando = true); tela.addEventListener('click', () => tocando = false, true);
+const tirou = () => tirando = setTimeout(() => { tocando = false; desafogar(); }, 60); // o clique vem logo depois de tirar o dedo
+tela.addEventListener('pointerdown', () => { clearTimeout(tirando); tocando = true; }); tela.addEventListener('click', () => tocando = false, true);
 document.addEventListener('pointerup', tirou); document.addEventListener('pointercancel', tirou);
 const largar = fazer => { const a = arrasto; if (!a) return; clearTimeout(a.timer); a.fantasma?.remove(); arrasto = null; if (a.fantasma) { soltou = Date.now(); tocando = false; }
   a.fonte.closest('.elenco')?.querySelectorAll('button').forEach(b => b.classList.remove('alvo', 'nao'));
@@ -335,14 +336,14 @@ let certeza; novo.onclick = () => { // segundo toque confirma
   if (novo.textContent !== 'Novo jogo' || J.fase === 'fim') { clearTimeout(certeza); novo.textContent = 'Novo jogo'; return ACOES.novo(); }
   novo.textContent = 'Apagar este jogo?'; certeza = setTimeout(() => novo.textContent = 'Novo jogo', 3000); };
 
-Promise.all(['elencos.json', 'continente.json'].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }))).then(d => {
-  [base, fora] = d;
+Promise.all(['elencos.json', 'continente.json', 'selecoes.json'].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }))).then(d => {
+  [base, fora, sel] = d;
   try { J = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
   const velho = s => { if (s && !s.comp) s.comp = 'liga'; // jogos salvos antes das copas
     s?.times?.forEach(t => { if (!t.banco) { t.banco = []; if (!FORM[t.forma].n.LAT) t.elenco.forEach(c => { if (c.pos === 'LAT') c.pos = 'MEI'; }); } }); // e antes do banco de reservas 
     s?.times?.[0].elenco.forEach(c => escalar(c, c.pos)); return s; }; // refaz a perda de quem está fora de posição
   // online.js só existe no site: acrescenta a sala com amigos
-  window.TerraoOnline?.({ TELAS, ACOES, base, fora, janela, camisa, campo, botoes, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
+  window.TerraoOnline?.({ TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
   if (J?.fase === 'fim') guardarTrofeu(velho(J)); // título ganho antes de existir a sala de troféus
   const ligar = s => { if (J?.online) return; J = window.TERRAO ? { ...inicio, temp: true } : velho(s?.fase ? s : J?.fase ? J : { ...inicio }); mostrar(); };
   const h = window.claude?.hot; h?.snapshot?.(() => J); h?.ready ? h.ready(ligar) : ligar(h?.data);

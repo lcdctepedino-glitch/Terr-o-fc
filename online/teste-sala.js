@@ -1,7 +1,8 @@
 // node teste-sala.js: campeonatos inteiros com 1 a 32 pessoas, sem rede
-const assert = require('assert'); Object.assign(globalThis, require('../motor.js')); const L = require('./sala.js'), base = require('../elencos.json'), fora = require('../continente.json');
+const assert = require('assert'); Object.assign(globalThis, require('../motor.js')); const L = require('./sala.js'), clubes = require('../elencos.json'), sel = require('../selecoes.json'), fora = require('../continente.json');
 let maior = 0, disp = 0, paradas = 0;
-for (const comp of ['liga', 'nacional', 'continental']) for (const n of [1, 2, 3, 7, 8, 9, 13, 17, 32]) {
+for (const comp of ['liga', 'nacional', 'continental', 'selecoes']) for (const n of [1, 2, 3, 7, 8, 9, 13, 17, 32]) {
+  const base = comp === 'selecoes' ? sel : clubes;
   let agora = 1e12, E = { ...L.novaSala(comp, 'Normal'), dono: 'p0' }; const jogs = [...Array(n).keys()].map(i => ({ id: 'p' + i, nome: 'Pessoa ' + i, dados: {} }));
   E = L.comecarEscolha(E, agora); assert.equal(L.proximoPasso(E, jogs, [], agora, base, fora), null);
   const u = new Set(); jogs.forEach((j, i) => { if (i && i % 4 === 0) return; const t = novoTime(j.nome, '3-5-2', 'Posse', false); while (t.elenco.length + t.banco.length < 16) { const c = sortearElenco(base, t, u).cartas.find(c => cabe(t, c, u)); contratar(t, c); u.add(c.chave); } mudarForma(t, '4-3-3'); j.dados = { n: 1, ...L.fecharTime(t), k: [...t.elenco, ...t.banco].map(c => c.chave) }; });

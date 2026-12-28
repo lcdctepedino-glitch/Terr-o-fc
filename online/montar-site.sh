@@ -1,7 +1,7 @@
 #!/bin/bash
 # Junta o site: ./montar-site.sh PASTA URL_DO_SUPABASE CHAVE_PUBLICA
 set -e; o=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1"
-cp "$o"/../{motor.js,elencos.json,continente.json,gol.mp3,lamento.mp3} "$o"/{sala.js,online.js} "$o"/app/* "$1"/
+cp "$o"/../{motor.js,elencos.json,continente.json,selecoes.json,gol.mp3,lamento.mp3} "$o"/{sala.js,online.js} "$o"/app/* "$1"/
 printf 'window.TERRAO = { url: "%s", chave: "%s" };\n' "$2" "$3" > "$1/config.js"
 python3 - "$o/../index.html" "$1/index.html" <<'P'
 import sys; s=open(sys.argv[1]).read(); a='<script src="motor.js"></script>'; assert s.count(a)==1

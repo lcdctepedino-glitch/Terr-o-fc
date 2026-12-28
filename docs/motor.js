@@ -123,7 +123,9 @@ const COMPS = {
   liga:        { nome:'Liga', dica:'14 rodadas em pontos corridos contra 7 times do computador, que escolhem os jogadores junto com você.' },
   nacional:    { nome:'Copa Nacional', times:16, dica:'Mata-mata com 15 times históricos do Brasil. Ida e volta, com final em jogo único.' },
   continental: { nome:'Copa Continental', times:32, dica:'No formato da Libertadores: 8 grupos, depois oitavas, quartas, semifinal e final única. Você enfrenta times históricos do Brasil e da América do Sul, como o Boca Juniors de 2007.' },
+  selecoes:    { nome:'Copa das Seleções', times:32, dica:'Você monta o time só com jogadores de seleções que foram à Copa do Mundo, de 1950 a 2026. São 8 grupos em turno único e mata-mata em jogo único, contra seleções como o Brasil de 1970.' },
 };
+const neutro = S => S.comp === 'selecoes' || !!S.mata?.unico; // campo neutro
 const embaralha = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Melhor onze de um elenco histórico, sem os jogadores que você já levou. null se faltar posição.
@@ -154,16 +156,17 @@ function iniciarCopa(S, base, fora) {
     S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85)); S.cal = [];
     abrirFase(S, pares(embaralha([...S.times.keys()])));
   } else {
-    const gringos = historicos(fora, usados, Math.min(20, 32 - n), 80); S.times.push(...gringos); S.times.push(...historicos(base, usados, 32 - S.times.length, 85));
+    const sel = S.comp === 'selecoes'; if (!sel) S.times.push(...historicos(fora, usados, Math.min(20, 32 - n), 80));
+    S.times.push(...historicos(base, usados, 32 - S.times.length, sel ? 70 : 85));
     const o = embaralha([...S.times.keys()]);
     S.grupos = Array.from({ length: 8 }, (_, g) => o.slice(g * 4, g * 4 + 4));
-    S.cal = calendario(4).map(r => S.grupos.flatMap(g => r.map(([a, b]) => [g[a], g[b]])));
+    S.cal = calendario(4).slice(0, sel ? 3 : 6).map(r => S.grupos.flatMap(g => r.map(([a, b]) => [g[a], g[b]])));
   }
 }
 const pares = l => l.reduce((r, x, i) => (i % 2 ? r.at(-1).push(x) : r.push([x]), r), []);
-// Em cada par, o segundo decide em casa. A final é em jogo único e campo neutro.
+// Em cada par, o segundo decide em casa. A final, e todo o mata-mata das seleções, é em jogo único e campo neutro.
 function abrirFase(S, ps) {
-  const unico = ps.length === 1;
+  const unico = ps.length === 1 || S.comp === 'selecoes';
   S.mata = { nome: { 16:'Dezesseis avos de final', 8:'Oitavas de final', 4:'Quartas de final', 2:'Semifinal', 1:'Final' }[ps.length], pares: ps, ida: null, unico };
   S.cal.push(ps); if (!unico) S.cal.push(ps.map(([a, b]) => [b, a]));
 }
@@ -200,7 +203,7 @@ function passarFase(S, placares, pens) {
   S.rodada++;
   if (S.comp === 'liga') return S.rodada === S.cal.length;
   if (!S.mata) {
-    if (S.rodada < 6) return false;
+    if (S.rodada < S.cal.length) return false;
     const c = S.grupos.map(g => tabela(g.map(i => S.times[i])).slice(0, 2).map(t => S.times.indexOf(t)));
     S.times.forEach((_, i) => { if (c.some(g => g.includes(i))) S.avisos[i] = 'Você passou de fase.'; else S.quedas[i] = ['na fase de grupos', '']; });
     // primeiro de um grupo pega o segundo do vizinho e decide em casa
@@ -213,7 +216,7 @@ function passarFase(S, placares, pens) {
     const [x, y] = placares[i], A = m.unico ? x : m.ida[i][0] + y, B = m.unico ? y : m.ida[i][1] + x;
     let w = A > B ? a : b, extra = '';
     if (A === B) { const g = gols(pens[i]), [p, q] = m.unico ? g : g.reverse(); w = p > q ? a : b; extra = ` nos pênaltis, por ${Math.max(p, q)} a ${Math.min(p, q)}`; }
-const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.toLowerCase()}`;
+const l = w === a ? b : a, onde = m.pares.length === 1 ? 'na final' : `${prep(m)} ${m.nome.toLowerCase()}`;
     S.avisos[w] = `Você passou por ${S.times[l].nome}${extra}.`; S.avisos[l] = `${S.times[w].nome} levou a melhor${extra}.`; S.quedas[l] = [onde, S.avisos[l]];
     return w;
   });
@@ -221,6 +224,6 @@ const l = w === a ? b : a, onde = m.unico ? 'na final' : `${prep(m)} ${m.nome.to
   abrirFase(S, pares(venc)); return false;
 }
 // Você caiu: simula o resto para saber quem é campeão.
-function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], S.mata?.unico)))); S.recado = rec; }
+function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], neutro(S))))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar };
+if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar, neutro };

@@ -12,16 +12,16 @@ def nome_bom(q):
     w=next((w for w in c.split() if N(w)[:1]==N(m[1])),None); return f'{w} {m[2]}' if w else n
 from igual import igual
 mesma=lambda q,p: igual(q,p,True)
-EX=[]
+EX=[]; A0=1980; EXTRA=[]
 def amplia(P,E):
     R=collections.Counter(); por=collections.defaultdict(set)
     for t,q in P.items():
         for c,*_ in q['p']: por[c].add(t)
     def poe(c,y,t,j,g,n):
         q=P[t]
-        if 1980<=y<=2026 and not(q['nasc'] and not 16<=y-q['nasc']<=43) and t not in E[c,y]: E[c,y][t]=dict(j=j,g=g,n=n); return 1
+        if A0<=y<=2026 and not(q['nasc'] and not 16<=y-q['nasc']<=43) and t not in E[c,y]: E[c,y][t]=dict(j=j,g=g,n=n); return 1
         return 0
-    for t,f in json.load(open('out/fichas_en.json')).items():
+    for t,f in [*json.load(open('out/fichas_en.json')).items(),*(i for a in EXTRA for i in json.load(open(a)).items())]:
         q=dict(f,compl=f.get('compl') or f['nome']); cs={c for c,*_ in f['p']}
         h=next((k for c in cs for k in sorted(por[c]) if casa(q,P[k])),None)
         if not h and t in P and P[t].get('nasc') and f['nasc'] and abs(P[t]['nasc']-f['nasc'])<=1: h=t

@@ -44,17 +44,18 @@ const u = new Set(), a = M.novoTime('a','4-4-2','Pressão', true); while (a.elen
 for (const e of M.ESTILOS) { const b = { ...a, estilo: e }; let v = 0, d = 0; for (let i = 0; i < 20000; i++) { const ev = [...M.meioTempo(a,b,0), ...M.meioTempo(a,b,1)], s = M.conta(ev,true) - M.conta(ev,false); v += s>0; d += s<0; } console.log('Pressão em casa x', e, 'vitória', pc(v/2e4), 'derrota', pc(d/2e4)); }
 
 // Copas
-const fora = require('./continente.json');
-for (const comp of ['nacional', 'continental']) {
+const fora = require('./continente.json'), sel = require('./selecoes.json');
+for (const comp of ['nacional', 'continental', 'selecoes']) {
+  const pool = comp === 'selecoes' ? sel : base;
   const n = 600, cont = {}; let tit = 0, final = 0, med = 0, cg = 0, meu = 0;
   for (let s = 0; s < n; s++) {
     const t = M.novoTime('Eu', M.sorteia(Object.keys(M.FORM)), 'Posse', false), u = new Set(), S = { comp, times: [t], rodada: 0 };
-    while (t.elenco.length + t.banco.length < 16) { const c = M.sortearElenco(base, t, u).cartas.find(c => M.cabe(t, c, u)); M.contratar(t, c); u.add(c.chave); } melhores(t);
-    M.iniciarCopa(S, base, fora);
+    while (t.elenco.length + t.banco.length < 16) { const c = M.sortearElenco(pool, t, u).cartas.find(c => M.cabe(t, c, u)); M.contratar(t, c); u.add(c.chave); } melhores(t);
+    M.iniciarCopa(S, pool, fora);
     assert.equal(S.times.length, M.COMPS[comp].times); assert.equal(new Set(S.times.map(x => x.nome)).size, S.times.length);
     S.times.slice(1).forEach(x => { assert.equal(x.elenco.length, 11); assert(!x.elenco.some(c => u.has(c.chave))); med += M.geral(x) / (S.times.length - 1); }); meu += M.geral(t);
-    let fim = false; while (!fim) { const r = S.cal[S.rodada]; assert.equal(new Set(r.flat()).size, r.length * 2); fim = M.avancar(S, r.map(([a, b]) => M.jogoCpu(S.times[a], S.times[b], S.mata?.unico))); }
-    assert.equal(S.rodada, comp === 'nacional' ? 7 : 13); assert.equal(S.campeao === 0, !S.caiu);
+    let fim = false; while (!fim) { const r = S.cal[S.rodada]; assert.equal(new Set(r.flat()).size, r.length * 2); fim = M.avancar(S, r.map(([a, b]) => M.jogoCpu(S.times[a], S.times[b], M.neutro(S)))); }
+    assert.equal(S.rodada, { nacional: 7, continental: 13, selecoes: 7 }[comp]); assert.equal(S.campeao === 0, !S.caiu);
     tit += S.campeao === 0; const k = S.caiu || 'campeão'; cont[k] = (cont[k] || 0) + 1;
   }
   console.log(comp, 'título', pc(tit / n), 'média minha', (meu/n).toFixed(1), 'deles', (med/n).toFixed(1), cont);
