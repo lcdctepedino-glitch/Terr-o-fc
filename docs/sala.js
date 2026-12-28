@@ -29,7 +29,9 @@ const outraVez = E => ({ n: E.n + 1, fase: 'sala', cfg: E.cfg, dono: E.dono });
 // Draft: E = { ..., fase:'draft', ordem:[pessoas na ordem sorteada], formas, picks:[chaves], desde, prazo }. A ordem vai e volta: quem escolhe por último numa volta abre a seguinte.
 // O id da carta é o da pessoa, igual em todos os anos: quem foi escolhido num ano não vale em nenhum outro.
 const JEITO = ['Sorteio', 'Draft'];
-const ADV = ['Completar com computador', 'Só amigos']; // quem joga a Liga
+const ADV = ['Completar com computador', 'Só amigos'];
+const CABEM = { nacional: [2, 4, 8, 16, 32], continental: [4, 8, 16, 32], selecoes: [4, 8, 16, 32] }; // com quantas pessoas a copa fecha sem o computador
+const soAmigos = (cfg, n) => cfg.adv === ADV[1] && (CABEM[cfg.comp]?.includes(n) ?? n > 1);
 const comecarDraft = (E, jogs, agora) => ({ n: E.n, fase: 'draft', cfg: E.cfg, dono: E.dono, desde: agora, prazo: agora + TEMPO.vez, ordem: embaralha(jogs.map(j => j.id)), picks: [], formas: Object.fromEntries(jogs.map(j => [j.id, j.dados?.n === E.n ? j.dados.forma : '4-3-3'])) });
 const vezDe = (E, k = E.picks.length) => { const n = E.ordem.length, i = k % n; return E.ordem[Math.floor(k / n) % 2 ? n - 1 - i : i]; };
 const pessoaDe = chave => chave.split('|')[0];
@@ -51,13 +53,13 @@ function draftSozinho(E, jogs, agora, base, fora) {
 // Todos escolheram (ou alguém mandou seguir): completa quem falta, chama o computador e monta a tabela.
 function montarCampeonato(E, jogs, agora, base, fora) {
   const ja = E.picks && levados(E), usados = new Set(ja ? [base, fora].flatMap(b => Object.keys(b).flatMap(k => b[k].filter(x => ja.has(String(x[0]))).map(x => x[0] + '|' + k))) : jogs.flatMap(j => j.dados?.n === E.n ? j.dados.k : []));
-  const S = { comp: E.cfg.comp, quem: E.cfg.quem, rodada: 0, times: jogs.map(j => {
+  const so = soAmigos(E.cfg, jogs.length), S = { comp: E.cfg.comp, quem: E.cfg.quem, so, rodada: 0, times: jogs.map(j => {
     if (ja) { const t = timeDraft(E, j, base); t.h = j.id; t.pad = fecharTime(t); return t; }
     const ok = completo(j.dados, E.n), d = j.dados?.n === E.n ? j.dados : { forma: '4-3-3', estilo: 'Posse', e: [], b: [] }, t = abrirTime(d, j.nome, false, base, fora); t.h = j.id;
     while (t.elenco.length + t.banco.length < GRUPO) { const c = sorteia(sortearElenco(base, t, usados, E.cfg.quem).cartas.filter(c => cabe(t, c, usados)).slice(0, 4)); contratar(t, c); usados.add(c.chave); }
     if (!ok) t.pad = fecharTime(t); return t; }) };
   if (S.comp === 'liga') {
-    const n = S.times.length, so = E.cfg.adv === ADV[1] && n > 1, total = so ? n + n % 2 : Math.max(8, n + n % 2);
+    const n = S.times.length, total = so ? n + n % 2 : Math.max(8, n + n % 2);
     if (!so) CPUS.slice(0, total - n).forEach(nome => { const t = novoTime(nome, sorteia(Object.keys(FORM)), sorteia(ESTILOS), true); for (let i = 0; i < GRUPO; i++) escolhaCpu(base, t, usados, E.cfg.quem); S.times.push(t); });
     S.cal = calendario(total); if (total > 10) S.cal = S.cal.slice(0, total - 1); // com muita gente, só um turno
     if (so) S.cal = S.cal.map(r => r.filter(p => p.every(i => i < n))); // número ímpar: um folga por rodada
@@ -132,4 +134,4 @@ function proximoPasso(E, jogs, sumidos, agora, base, fora) {
 }
 const minutoDe = (jogo, agora, p = jogo.pausa) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor(((p && agora > p.desde ? Math.max(p.desde, agora - (p.ate - p.desde)) : agora) - jogo.ini) / TEMPO.meio * 45)));
 
-if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo, ADV, comecarDraft, vezDe, escolherDraft, timeDraft, levados };
+if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo, ADV, CABEM, comecarDraft, vezDe, escolherDraft, timeDraft, levados };

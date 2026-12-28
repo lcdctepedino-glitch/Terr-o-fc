@@ -158,13 +158,13 @@ function historicos(base, usados, n, minimo, quem) {
 function iniciarCopa(S, base, fora, usados = new Set(S.times.flatMap(t => [...t.elenco, ...t.banco]).map(c => c.chave))) {
   const n = S.times.length;
   if (S.comp === 'nacional') {
-    S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85, S.quem)); S.cal = [];
+    if (!S.so) S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85, S.quem)); S.cal = []; // so: ninguém além de quem já está
     abrirFase(S, pares(embaralha([...S.times.keys()])));
   } else {
-    const sel = S.comp === 'selecoes'; if (!sel) S.times.push(...historicos(fora, usados, Math.min(S.quem === QUEM[1] ? 8 : 20, 32 - n), 80, S.quem));
-    S.times.push(...historicos(base, usados, 32 - S.times.length, sel ? 70 : 85, S.quem));
+    const sel = S.comp === 'selecoes'; if (!sel && !S.so) S.times.push(...historicos(fora, usados, Math.min(S.quem === QUEM[1] ? 8 : 20, 32 - n), 80, S.quem));
+    if (!S.so) S.times.push(...historicos(base, usados, 32 - S.times.length, sel ? 70 : 85, S.quem));
     const o = embaralha([...S.times.keys()]);
-    S.grupos = Array.from({ length: 8 }, (_, g) => o.slice(g * 4, g * 4 + 4));
+    S.grupos = Array.from({ length: o.length / 4 }, (_, g) => o.slice(g * 4, g * 4 + 4));
     S.cal = calendario(4).slice(0, sel ? 3 : 6).map(r => S.grupos.flatMap(g => r.map(([a, b]) => [g[a], g[b]])));
   }
 }
@@ -212,7 +212,8 @@ function passarFase(S, placares, pens) {
     const c = S.grupos.map(g => tabela(g.map(i => S.times[i])).slice(0, 2).map(t => S.times.indexOf(t)));
     S.times.forEach((_, i) => { if (c.some(g => g.includes(i))) S.avisos[i] = 'Você passou de fase.'; else S.quedas[i] = ['na fase de grupos', '']; });
     // primeiro de um grupo pega o segundo do vizinho e decide em casa
-    abrirFase(S, [[1,0],[3,2],[5,4],[7,6],[0,1],[2,3],[4,5],[6,7]].map(([s, p]) => [c[s][1], c[p][0]]));
+    const viz = c.length === 1 ? [[0, 0]] : pares([...c.keys()]); // com um grupo só, os dois fazem a final
+    abrirFase(S, (c.length === 1 ? viz : [...viz.map(([p, s]) => [s, p]), ...viz]).map(([s, p]) => [c[s][1], c[p][0]]));
     return false;
   }
   const m = S.mata;

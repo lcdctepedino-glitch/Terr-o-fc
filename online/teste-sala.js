@@ -34,6 +34,17 @@ if (QUAIS.includes('liga')) for (const n of [2, 3, 4, 5, 7, 10, 11, 32]) {
   assert.equal(Object.keys(vs).length, n * (n - 1) / 2); assert(Object.values(vs).every(v => v === turnos));
   for (let i = 0; E.fase !== 'fim'; i++) { assert(i < 300); agora += 200000; E = L.proximoPasso(E, jogs, [], agora, clubes, fora) || E; } E.S.times.forEach(t => assert.equal(t.J, (n - 1) * turnos)); console.log('só amigos', n);
 }
+// Copas só entre amigos: chave do tamanho da turma, sem computador; fora dos números que fecham, completa
+for (const comp of QUAIS) if (L.CABEM[comp]) for (const n of [...L.CABEM[comp], 3, 6]) for (const jeito of ['escolha', 'draft']) { if (n > 8 && jeito === 'draft') continue;
+  const base = comp === 'selecoes' ? sel : clubes, jogs = [...Array(n).keys()].map(i => ({ id: 'p' + i, nome: 'P' + i, dados: {} })); let agora = 1e12, E = { ...L.novaSala(comp, 'Normal'), dono: 'p0' }; E.cfg.adv = L.ADV[1];
+  if (jeito === 'draft') { E = L.comecarDraft(E, jogs, agora); while (E.fase === 'draft') E = L.proximoPasso(E, jogs, [], agora = E.prazo, base, fora); } else E = L.montarCampeonato(L.comecarEscolha(E, agora), jogs, agora, base, fora);
+  if (!L.CABEM[comp].includes(n)) { assert.equal(E.S.times.length, comp === 'nacional' ? 16 : 32); continue; }
+  assert.equal(E.S.times.length, n); assert(E.S.times.every(t => t.h)); if (comp !== 'nacional') assert.equal(E.S.grupos.length, n / 4); const fases = [];
+  for (let i = 0; E.fase !== 'fim'; i++) { assert(i < 300); const m = E.S.mata; if (m && fases.at(-1)?.nome !== m.nome) fases.push(m); agora += 200000; E = L.proximoPasso(E, jogs, [], agora, base, fora) || E; }
+  assert.equal(fases.length, Math.log2(comp === 'nacional' ? n : n / 2)); fases.forEach((m, i) => { assert.equal(new Set(m.pares.flat()).size, 2 ** (fases.length - i)); });
+  if (comp !== 'nacional' && n > 4) fases[0].pares.forEach(([a, b]) => assert(!E.S.grupos.some(g => g.includes(a) && g.includes(b)), 'mesmo grupo na primeira fase'));
+  assert(E.S.campeao >= 0); assert.equal(Object.keys(E.S.quedas).length, n - 1); console.log('só amigos', comp, n, jeito, fases.map(f => f.nome).join(' > '));
+}
 // Draft: ordem vai e volta, ninguém leva a mesma pessoa em ano nenhum, e o computador também não
 const anos = {}; for (const [k, l] of Object.entries(clubes)) for (const x of l) (anos[x[0]] ??= []).push(x[0] + '|' + k);
 for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 5, 12, ...(quem === QUEM[0] ? [32] : [])]) {
