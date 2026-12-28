@@ -45,6 +45,12 @@ for (const comp of QUAIS) if (L.CABEM[comp]) for (const n of [...L.CABEM[comp], 
   if (comp !== 'nacional' && n > 4) fases[0].pares.forEach(([a, b]) => assert(!E.S.grupos.some(g => g.includes(a) && g.includes(b)), 'mesmo grupo na primeira fase'));
   assert(E.S.campeao >= 0); assert.equal(Object.keys(E.S.quedas).length, n - 1); console.log('só amigos', comp, n, jeito, fases.map(f => f.nome).join(' > '));
 }
+// Pausa: nada anda, nem com o prazo vencido; ao continuar, o tempo recomeça e os prontos confirmam de novo
+{ const jogs = ['p0', 'p1'].map(id => ({ id, nome: id, dados: {} })); let E = { ...L.novaSala('liga', 'Normal'), dono: 'p0' }, t = 1e12;
+  assert.equal(L.pausarSala(L.comecarEscolha(E, t), 'p0'), null); let D = L.pausarSala(L.comecarDraft(E, jogs, t), 'p1'); assert.equal(L.pausarSala(D, 'p0'), null); assert.equal(L.proximoPasso(D, jogs, ['p0', 'p1'], t + 1e9, clubes, fora), null);
+  assert.equal(L.escolherDraft(D, jogs, L.vezDe(D), '83257|Flamengo|2019', t, clubes, fora), null); D = L.continuarSala(D, t + 1e9); assert.equal(D.prazo, t + 1e9 + L.TEMPO.vez); assert(L.escolherDraft(D, jogs, L.vezDe(D), '83257|Flamengo|2019', t + 1e9, clubes, fora)); assert.equal(L.continuarSala(D, t), null);
+  E = L.montarCampeonato(L.comecarEscolha(E, t), jogs, t, clubes, fora); jogs[0].dados.pronto = L.marcaDe(E); assert.deepEqual(L.faltam(E, jogs, []), ['p1']); E = L.pausarSala(E, 'p0'); assert.equal(L.proximoPasso(E, jogs, ['p0', 'p1'], t + 1e10, clubes, fora), null);
+  E = L.continuarSala(E, t + 1e10); assert.equal(L.faltam(E, jogs, []).length, 2); assert.equal(L.proximoPasso(E, jogs, [], t + 1e10 + 1000, clubes, fora), null); jogs.forEach(j => j.dados.pronto = L.marcaDe(E)); E = L.proximoPasso(E, jogs, [], t + 1e10 + 1000, clubes, fora); assert.equal(E.fase, 'jogo'); assert.equal(L.pausarSala(E, 'p0'), null); console.log('pausa ok'); }
 // Draft: ordem vai e volta, ninguém leva a mesma pessoa em ano nenhum, e o computador também não
 const anos = {}; for (const [k, l] of Object.entries(clubes)) for (const x of l) (anos[x[0]] ??= []).push(x[0] + '|' + k);
 for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 5, 12, ...(quem === QUEM[0] ? [32] : [])]) {

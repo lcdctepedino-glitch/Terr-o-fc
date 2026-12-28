@@ -1,6 +1,6 @@
 // Sala com amigos: cria, entra e mantém a tela igual ao que está guardado no banco.
 window.TerraoOnline = T => {
-  const { TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc } = T, CFG = window.TERRAO, GUARDA = 'terrao-sala';
+  const { TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc } = T, CFG = window.TERRAO, GUARDA = 'terrao-sala', PARADAS_SALAS = 'terrao-salas'; // a sala aberta agora, e as que você deixou no meio para continuar depois
   let eu = null;     // { codigo, id, segredo }
   let st = null;     // { E, passo, versao, jogs, sumidos, dif }
   let meu = null;    // { n, time, sorteio, trocas, pronto }: o que você está mexendo agora
@@ -12,6 +12,10 @@ window.TerraoOnline = T => {
   const nome = id => st.jogs.find(j => j.id === id)?.nome || '?';
   const lista = l => l.length > 3 && isNaN(l[0]) ? `${l.slice(0, 3).join(', ')} e mais ${l.length - 3}` : l.join(', ').replace(/, ([^,]*)$/, ' e $1');
   const guardar = () => { try { eu ? localStorage.setItem(GUARDA, JSON.stringify(eu)) : localStorage.removeItem(GUARDA); } catch {} };
+
+  const salasParadas = () => { try { return JSON.parse(localStorage.getItem(PARADAS_SALAS)) || []; } catch { return []; } };
+  const guardarParadas = l => { try { localStorage.setItem(PARADAS_SALAS, JSON.stringify(l)); } catch {} };
+  const esquecer = codigo => guardarParadas(salasParadas().filter(s => s.codigo !== codigo));
 
   const dados = () => ({ n: meu.n, ...fecharTime(meu.time), k: [...meu.time.elenco, ...meu.time.banco].map(c => c.chave), sorteio: meu.sorteio?.chave || null, trocas: meu.trocas, pronto: meu.pronto || null });
   const jogs = () => meu ? st.jogs.map(j => j.id === eu.id ? { ...j, dados: dados() } : j) : st.jogs; // o seu vem daqui, que é mais novo
@@ -39,7 +43,7 @@ window.TerraoOnline = T => {
     if (!eu || puxando) return; puxando = true; const minha = eu;
     try {
       const t0 = Date.now(), r = await rpc('ler', { ...quem(), p_versao: st?.versao ?? -1 }), t1 = Date.now(); if (eu !== minha) return;
-      if (r.erro) { erro = ERROS[r.erro]; return sair(); }
+      if (r.erro) { erro = ERROS[r.erro]; esquecer(eu.codigo); return fechar(); }
       const antes = st; st = { ...(st || {}), versao: r.versao, sumidos: r.sumidos, ...(antes && antes.ida <= t1 - t0 ? {} : { ida: t1 - t0, dif: r.agora - (t0 + t1) / 2 }) }; semRede = false; // acerta a hora pela consulta mais rápida: é a mais exata, e o relógio não treme
       if (r.estado && r.passo >= (antes?.passo ?? 0)) {
         if (antes?.E?.fase === 'escolha' && antes.E.n === r.estado.n) r.jogadores.forEach(j => { const v = antes.jogs.find(x => x.id === j.id); if (j.id !== eu.id && j.dados.n === r.estado.n && j.dados.k.length > (v?.dados?.n === j.dados.n ? v.dados.k.length : 0)) { const c = acharCarta(j.dados.k.find(k => !v?.dados?.k?.includes(k)) || j.dados.k[0], elencos(), fora); aviso = `${j.nome} levou ${c.nome} (${c.clube} ${c.ano}).`; } });
@@ -90,13 +94,15 @@ window.TerraoOnline = T => {
         if (J.jogo.pausa) antes ??= retrato(meu.time); else if (!voltando) antes = null; if (!J.jogo.pausa && parado(E.jogo, agora())) J.jogo.parou = lista(E.jogo.pausa.quem.filter(h => h !== eu.id).map(nome)); }
       J.situacao = `${J.comp === 'liga' ? `Rodada ${Math.min(S.rodada + 1, S.cal.length)} de ${S.cal.length}` : COMPS[J.comp].nome}, sala ${eu.codigo}`;
     }
+    if (E.pausada) J.fase = 'pausada';
     const tela = `${E.n}${J.fase}${E.fase === 'jogo' ? `${E.S.rodada}t${E.jogo.tempo}` : E.fase === 'draft' ? '' : st.passo}${J.fase === 'escolha' ? dados().k.length : ''}`; topo = tela !== desenho; desenho = tela;
     T.J = J; T.mostrar(topo); T.novo.hidden = false; T.novo.textContent = 'Sair'; contar();
   }
-  const prazoAtual = () => st.E.fase === 'rodada' || st.E.fase === 'draft' ? st.E.prazo : st.E.fase !== 'jogo' ? null : parado(st.E.jogo, agora()) ? st.E.jogo.pausa.ate - (mexendo() ? 2000 : 0) : !st.E.jogo.tempo ? apitoDe(st.E.jogo) + TEMPO.intervalo : null;
+  const prazoAtual = () => st.E.pausada ? null : st.E.fase === 'rodada' || st.E.fase === 'draft' ? st.E.prazo : st.E.fase !== 'jogo' ? null : parado(st.E.jogo, agora()) ? st.E.jogo.pausa.ate - (mexendo() ? 2000 : 0) : !st.E.jogo.tempo ? apitoDe(st.E.jogo) + TEMPO.intervalo : null;
   const contar = () => { const e = document.getElementById('conta'), p = st?.E && prazoAtual(); if (e && p) e.textContent = Math.max(0, Math.ceil((p - agora()) / 1000)); const r = document.getElementById('rede'); if (r) r.hidden = !semRede; };
-  const marca = () => `${st.E.n}-${st.E.S.rodada}${st.E.fase === 'rodada' ? 'a' : 'b'}`;
-  function espera() { const f = faltam(st.E, jogs(), st.sumidos).filter(h => h !== eu.id).map(nome); return `<p class="obs">${f.length ? `Esperando ${esc(lista(f))}. ` : ''}Começa sozinho em <b id="conta"></b> segundos.</p>`; }
+  const marca = () => marcaDe(st.E);
+  function espera() { const f = faltam(st.E, jogs(), st.sumidos).filter(h => h !== eu.id).map(nome); return `<p class="obs">${f.length ? `Esperando ${esc(lista(f))}. ` : ''}Começa sozinho em <b id="conta"></b> segundos.</p>${st.E.fase === 'rodada' ? botaoPausa : ''}`; }
+  const botaoPausa = '<div class="linha"><button data-a="pausarSala">Pausar para todos e continuar depois</button></div>';
   // Substitui os botões de seguir do jogo sozinho.
   function botao(acao) {
     if (acao === 'encerrar') return '<p>Fim de jogo. A próxima etapa já vem.</p>';
@@ -107,12 +113,12 @@ window.TerraoOnline = T => {
   const comRede = f => () => rede + f();
 
   const inicioSolo = TELAS.inicio;
-  TELAS.inicio = () => `<section class="jan"><div class="tit clube"><span>Jogar com amigos</span></div><div class="corpo">${erro ? `<p class="recado">${esc(erro)}</p>` : ''}
+  TELAS.inicio = () => `${salvo() ? cartaoSolo(salvo()) : ''}${salasParadas().map(cartaoSala).join('')}<section class="jan"><div class="tit clube"><span>Jogar com amigos</span></div><div class="corpo">${erro ? `<p class="recado">${esc(erro)}</p>` : ''}
     <p>Crie uma sala e mande o link, ou entre com o código de um amigo. Todos jogam ao mesmo tempo, cada um no seu aparelho.</p>
     <label for="nomeSala">Seu nome ou o do seu time</label><input id="nomeSala" maxlength="20" autocomplete="nickname" value="${esc(nomeEntrada)}">
     <div class="duplo"><div><label for="codigo">Código da sala</label><input id="codigo" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(convite())}"><div class="linha"><button class="sim" data-a="entrar">Entrar na sala</button></div></div>
     <div><span class="rot">Ainda não tem sala?</span><div class="linha"><button data-a="criar">Criar uma sala</button></div></div></div></div></section>
-    <h2 class="sozinho">Ou jogue sozinho</h2>${salvo() ? '<div class="linha"><button class="sim" data-a="continuar">Continuar meu jogo sozinho</button></div>' : ''}${inicioSolo()}`;
+    <h2 class="sozinho">Ou jogue sozinho</h2>${inicioSolo()}`;
   const convite = () => /^#[A-Za-z0-9]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '';
   const link = () => `${location.origin}${location.pathname}#${eu.codigo}`;
   TELAS.sala = comRede(() => { const E = st.E, dono = E.dono === eu.id, t = meu.time, falta = E.cfg.adv === ADV[1] && !soAmigos(E.cfg, st.jogs.length);
@@ -148,7 +154,7 @@ window.TerraoOnline = T => {
     const l = achar(), max = 30;
     por('dLista', !l ? '<p>Escreva um nome, um clube ou um ano, ou toque numa posição.</p>' : !l.length ? '<p>Não achei ninguém. Confira a grafia ou tente só uma parte do nome.</p>' : `<ul class="achados">${l.slice(0, max).map(cs => { const c = cs[0], q = ja.get(String(c.id)), pode = cabe(t, c, new Set());
       return `<li><span class="pos ${c.pos}">${c.pos}</span><b>${esc(c.nome)}</b>${q ? ` <small>já é de ${q === eu.id ? 'você' : esc(nome(q))}</small>` : pode ? '' : ' <small>sem vaga</small>'}${q ? '' : `<div class="linha">${cs.map(c => `<button data-a="levar" data-v="${esc(c.chave)}" aria-pressed="${marcado === c.chave}" ${pode ? '' : 'disabled'}>${marcado === c.chave ? minha ? 'Toque de novo para levar: ' : 'Marcado: ' : ''}${esc(c.clube)} ${c.ano}${E.cfg.modo === 'Difícil' ? '' : ` · ${c.nota}`}</button>`).join('')}</div>`}</li>`; }).join('')}</ul>${l.length > max ? `<p class="obs">Mostrando ${max} de ${l.length} jogadores. Escreva mais para achar os outros.</p>` : ''}`);
-    por('dLado', janela('Ordem sorteada', `<ol class="reservas">${E.ordem.map((id, i) => `<li>${i + 1}. ${esc(nome(id))}${id === eu.id ? ', você' : ''}${st.sumidos.includes(id) ? ', ausente' : ''}</li>`).join('')}</ol><p class="obs">Na volta seguinte a ordem se inverte. Se o tempo acabar, o computador escolhe um dos melhores para a vaga.</p>`)
+    por('dLado', janela('Ordem sorteada', `<ol class="reservas">${E.ordem.map((id, i) => `<li>${i + 1}. ${esc(nome(id))}${id === eu.id ? ', você' : ''}${st.sumidos.includes(id) ? ', ausente' : ''}</li>`).join('')}</ol><p class="obs">Na volta seguinte a ordem se inverte. Se o tempo acabar, o computador escolhe um dos melhores para a vaga.</p>${botaoPausa}`)
       + janela('Escolhas', k ? `<ul class="lances">${E.picks.map((x, i) => { const c = acharCarta(x, elencos()); return `<li>${i + 1}. <b>${esc(quemE(vezDe(E, i)))}</b>: ${esc(c.nome)} (${esc(c.clube)} ${c.ano})</li>`; }).reverse().join('')}</ul>` : '<p>Ninguém escolheu ainda.</p>')
       + janela(esc(t.nome), campo(t.forma, t.elenco) + (t.banco.length ? `<h3>Banco</h3><ul class="reservas">${t.banco.map(c => `<li><span class="pos ${c.pos}">${c.pos}</span>${esc(c.nome)}</li>`).join('')}</ul>` : ''), `${t.elenco.length + t.banco.length} de ${GRUPO}, ${t.forma}`)); contar();
   };
@@ -158,7 +164,15 @@ window.TerraoOnline = T => {
       ${pode ? '<div class="linha"><button data-a="completar">Começar sem esperar</button></div><p class="obs">O computador completa o time de quem não terminou.</p>' : ''}`)}${janela(esc(meu.time.nome), campo(meu.time.forma, meu.time.elenco))}</div>`; });
   TELAS.plateia = comRede(() => { const J = T.J; if (J.comp === 'liga') return `<div class="duas"><div>${janela('Sua folga', `<h2>Você folga nesta rodada</h2><p>Fique para ver os amigos jogarem.</p>${espera()}`)}</div>${janela(COMPS.liga.nome, T.classif(J.times))}</div>`; return `<div class="duas"><div>${janela('Você está fora', `<h2>Você caiu ${J.caiu}</h2><p>${esc(st.E.S.quedas[J.eu]?.[1] || '')}</p><p>Fique para ver os amigos jogarem.</p>${espera()}`)}</div>${janela(COMPS[J.comp].nome, `<h3>${J.mata.nome}</h3><ul class="chave">${J.mata.pares.map(([a, b], i) => `<li><span>${esc(J.times[a].nome)}</span><b>${J.mata.ida ? J.mata.ida[i].join(' x ') : 'x'}</b><span>${esc(J.times[b].nome)}</span></li>`).join('')}</ul>`)}</div>`; });
 
-  function sair() { eu = st = meu = null; guardar(); desenho = ''; history.replaceState(null, '', location.pathname); T.J = solo(); T.novo.textContent = 'Novo jogo'; T.mostrar(true); }
+  TELAS.pausada = comRede(() => { const E = st.E, J = T.J;
+    return `<div class="duas"><div>${janela('Campeonato pausado', `<h2>${E.pausada.quem === eu.id ? 'Você pausou' : `${esc(nome(E.pausada.quem))} pausou`} o campeonato</h2><p>Está tudo guardado por 30 dias. Podem fechar a página e voltar outro dia, neste mesmo aparelho, pelo link da sala ou pela tela inicial.</p><p class="link">${esc(link())}</p>
+      <h3>Quem está aqui <small>${st.jogs.length - st.sumidos.length} de ${st.jogs.length}</small></h3><ul class="reservas">${st.jogs.map(j => `<li>${esc(j.nome)}${j.id === eu.id ? ', você' : ''}${st.sumidos.includes(j.id) ? ' (ausente)' : ''}</li>`).join('')}</ul>
+      <div class="linha"><button class="sim" data-a="continuarSala">Continuar para todos</button></div><p class="obs">Espere a turma chegar: sem a pessoa, ${E.fase === 'draft' ? 'o computador escolhe por ela' : 'o time dela joga como está'}.</p>`)}</div>
+      ${E.S && J.comp === 'liga' ? janela(COMPS.liga.nome, T.classif(J.times)) : janela(esc(meu.time.nome), campo(meu.time.forma, meu.time.elenco))}</div>`; });
+
+  // Sair no meio guarda o seu lugar na sala; antes de começar, ou no fim, não precisa.
+  function sair() { if (st?.E) { esquecer(eu.codigo); if (!['sala', 'fim'].includes(st.E.fase)) guardarParadas([{ ...eu, comp: st.E.cfg.comp, turma: st.jogs.filter(j => j.id !== eu.id).map(j => j.nome) }, ...salasParadas()]); } fechar(); }
+  function fechar() { eu = st = meu = null; guardar(); desenho = ''; history.replaceState(null, '', location.pathname); T.J = solo(); T.novo.textContent = 'Novo jogo'; T.mostrar(true); }
   const salvo = () => { try { const j = JSON.parse(localStorage.getItem('terrao-v1')); return j?.fase && j.fase !== 'inicio' && j.fase !== 'fim' ? j : null; } catch { return null; } };
   const solo = () => ({ fase:'inicio', comp:'liga', quem:'Todos', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse', temp:true }); // temp: não apaga o jogo sozinho salvo
   async function conectar(f) {
@@ -168,7 +182,16 @@ window.TerraoOnline = T => {
   }
   function entrarNa(r) { eu = r; st = meu = null; desenho = aviso = busca = filtro = marcado = ''; guardar(); history.replaceState(null, '', '#' + eu.codigo); puxar(); }
   const config = c => mandar('sala', E => ({ ...E, cfg: { ...E.cfg, ...c } }));
-  Object.assign(ACOES, { sair, continuar: () => { T.J = T.velho(salvo()); T.mostrar(true); },
+  const comecarSolo = ACOES.comecar; let apagar;
+  const onde = j => j.fase === 'escolha' ? `escolhendo o time, ${j.times[0].elenco.length + j.times[0].banco.length} de ${GRUPO}` : j.comp === 'liga' ? `rodada ${j.rodada + 1} de ${j.cal.length}` : j.mata ? j.mata.nome.toLowerCase() : `fase de grupos, rodada ${j.rodada + 1}`;
+  const cartaoSolo = j => janela('Jogo pausado', `<p><b>${esc(j.times[0].nome)}</b>, ${COMPS[j.comp || 'liga'].nome}: ${onde(j)}${j.comp === 'liga' && j.times[0].J ? `, em ${tabela(j.times).indexOf(j.times[0]) + 1}º lugar` : ''}.</p><div class="linha"><button class="sim" data-a="continuar">Continuar</button></div>`);
+  const cartaoSala = s => janela(`Sala ${esc(s.codigo)}`, `<p>${COMPS[s.comp]?.nome || 'Você já estava nesta sala'}${s.turma.length ? ` com ${esc(lista(s.turma))}` : ''}.</p><div class="linha"><button class="sim" data-a="voltarSala" data-v="${esc(s.codigo)}">Voltar para a sala</button></div>`);
+  Object.assign(ACOES, { sair, continuar: () => { clearTimeout(apagar); apagar = null; T.J = T.velho(salvo()); T.mostrar(true); },
+    // sozinho: guarda onde parou e vai para o início
+    pausar: () => { T.mostrar(); const { comp, quem, modo, times: [t] } = T.J; T.J = { ...solo(), comp, quem: quem || QUEM[0], modo: modo || 'Normal', nome: t.nome, forma: t.forma }; T.mostrar(true); },
+    comecar: () => { const b = document.querySelector('[data-a=comecar]'); if (salvo() && !apagar) { b.textContent = 'Apagar o jogo pausado? Toque de novo'; apagar = setTimeout(() => { apagar = null; b.textContent = 'Começar a escolha'; }, 4000); return; } clearTimeout(apagar); apagar = null; comecarSolo(); },
+    voltarSala: v => { const s = salasParadas().find(s => s.codigo === v); erro = ''; entrarNa({ codigo: s.codigo, id: s.id, segredo: s.segredo }); },
+    pausarSala: () => mandar(st.E.fase, E => pausarSala(E, eu.id)), continuarSala: () => mandar(st.E.fase, E => continuarSala(E, agora())),
     criar: () => conectar(n => rpc('criar', { p_nome: n, p_estado: novaSala('liga', 'Normal') })),
     entrar: () => conectar(n => rpc('entrar', { p_nome: n, p_codigo: document.getElementById('codigo').value })),
     copiar: () => { navigator.clipboard?.writeText(link()).then(() => { vez = 1; ver(); setTimeout(() => { vez = 0; if (eu) ver(); }, 2500); }).catch(() => {}); },
@@ -199,5 +222,6 @@ window.TerraoOnline = T => {
   setInterval(puxar, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) puxar(); });
   document.addEventListener('input', e => { if (e.target.id === 'nomeSala') nomeEntrada = e.target.value; if (e.target.id === 'busca') { busca = e.target.value; TELAS.draft.depois(); } });
   addEventListener('hashchange', () => { if (!eu && convite()) { T.J = solo(); T.mostrar(true); } });
-  try { const g = JSON.parse(localStorage.getItem(GUARDA)); if (g?.codigo && (!convite() || convite() === g.codigo)) entrarNa(g); } catch {}
+  // pelo link de uma sala em que você já estava, volta direto para ela
+  try { const g = JSON.parse(localStorage.getItem(GUARDA)), c = convite(), p = c && salasParadas().find(s => s.codigo === c); if (g?.codigo && (!c || c === g.codigo)) entrarNa(g); else { if (g?.codigo) { esquecer(g.codigo); guardarParadas([{ ...g, turma: [] }, ...salasParadas()]); } if (p) ACOES.voltarSala(c); } } catch {}
 };

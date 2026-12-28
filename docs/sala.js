@@ -39,7 +39,7 @@ function timeDraft(E, j, base) { const t = novoTime(j.nome, E.formas[j.id], 'Pos
 const levados = E => new Map(E.picks.map((k, i) => [pessoaDe(k), vezDe(E, i)]));
 // O estado depois da escolha, ou null se não pode: não é a vez, já levaram a pessoa ou não há vaga.
 function escolherDraft(E, jogs, id, chave, agora, base, fora) {
-  if (vezDe(E) !== id || levados(E).has(pessoaDe(chave)) || !cabe(timeDraft(E, jogs.find(j => j.id === id), base), acharCarta(chave, base), new Set())) return null;
+  if (E.pausada || vezDe(E) !== id || levados(E).has(pessoaDe(chave)) || !cabe(timeDraft(E, jogs.find(j => j.id === id), base), acharCarta(chave, base), new Set())) return null;
   const novo = { ...E, picks: [...E.picks, chave], desde: agora, prazo: agora + TEMPO.vez };
   return novo.picks.length < E.ordem.length * GRUPO ? novo : montarCampeonato(novo, jogs, agora, base, fora);
 }
@@ -49,6 +49,12 @@ function draftSozinho(E, jogs, agora, base, fora) {
   for (const q of [E.cfg.quem, QUEM[0]]) if (!l.length) l = elegiveis(base, q).flatMap(k => base[k].map(x => carta(k, x))).filter(c => !ja.has(String(c.id)) && cabe(t, c, new Set()) && (t.elenco.length === 11 || vagas(t, c.pos)));
   return escolherDraft(E, jogs, id, sorteia(l.sort((a, b) => b.nota - a.nota).slice(0, 20)).chave, agora, base, fora);
 }
+
+// Campeonato pausado: E.pausada = { quem }. Vale antes de cada rodada e no draft. Ninguém anda até alguém continuar, nem que leve dias.
+const pausarSala = (E, id) => E.pausada || !['rodada', 'draft'].includes(E.fase) ? null : { ...E, pausada: { quem: id } };
+// Na volta o tempo começa inteiro e todos confirmam de novo que estão prontos.
+const continuarSala = (E, agora) => { if (!E.pausada) return null; const { pausada, ...r } = E; return { ...r, desde: agora, prazo: agora + (E.fase === 'draft' ? TEMPO.vez : TEMPO.rodada), voltas: (E.voltas || 0) + 1 }; };
+const marcaDe = E => `${E.n}-${E.S.rodada}${E.fase === 'rodada' ? 'a' : 'b'}${E.voltas || ''}`;
 
 // Todos escolheram (ou alguém mandou seguir): completa quem falta, chama o computador e monta a tabela.
 function montarCampeonato(E, jogs, agora, base, fora) {
@@ -71,8 +77,8 @@ const pessoasEmCampo = E => E.S.cal[E.S.rodada].flat().filter(i => E.S.times[i].
 // Quem a sala ainda espera nesta etapa: joga a rodada, não confirmou e está com a página aberta.
 function faltam(E, jogs, sumidos) {
   if (E.fase === 'escolha') return jogs.filter(j => !completo(j.dados, E.n)).map(j => j.id);
-  const marca = `${E.S.rodada}${E.fase === 'rodada' ? 'a' : 'b'}`;
-  return pessoasEmCampo(E).map(i => E.S.times[i].h).filter(h => !sumidos.includes(h) && jogs.find(j => j.id === h)?.dados?.pronto !== `${E.n}-${marca}`);
+  const marca = marcaDe(E);
+  return pessoasEmCampo(E).map(i => E.S.times[i].h).filter(h => !sumidos.includes(h) && jogs.find(j => j.id === h)?.dados?.pronto !== marca);
 }
 const estiloDe = t => t.cpu && Math.random() > .7 ? sorteia(ESTILOS) : t.estilo;
 
@@ -124,6 +130,7 @@ const passosSala = E => Math.max(0, ...(E.jogo.pens || []).map((l, i) => l && E.
 const batidaDe = (E, agora) => Math.max(0, Math.min(passosSala(E), Math.floor((agora - apitoDe(E.jogo) - TEMPO.batida) / TEMPO.batida)));
 // O próximo estado da sala, ou null se ainda não é hora.
 function proximoPasso(E, jogs, sumidos, agora, base, fora) {
+  if (E.pausada) return null;
   if (E.fase === 'draft') return agora < E.prazo && !(sumidos.includes(vezDe(E)) && agora > E.desde + TEMPO.ausente) ? null : draftSozinho(E, jogs, agora, base, fora);
   if (E.fase === 'escolha') return faltam(E, jogs, []).length ? null : montarCampeonato(E, jogs, agora, base, fora);
   if (E.fase === 'rodada') return faltam(E, jogs, sumidos).length && agora < E.prazo ? null : jogarTempo(E, jogs, 0, agora, base, fora);
@@ -134,4 +141,4 @@ function proximoPasso(E, jogs, sumidos, agora, base, fora) {
 }
 const minutoDe = (jogo, agora, p = jogo.pausa) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor(((p && agora > p.desde ? Math.max(p.desde, agora - (p.ate - p.desde)) : agora) - jogo.ini) / TEMPO.meio * 45)));
 
-if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo, ADV, CABEM, comecarDraft, vezDe, escolherDraft, timeDraft, levados };
+if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo, ADV, CABEM, pausarSala, continuarSala, marcaDe, comecarDraft, vezDe, escolherDraft, timeDraft, levados };

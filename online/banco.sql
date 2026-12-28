@@ -31,7 +31,7 @@ language plpgsql security definer set search_path = '' as $$
 declare c text; r jsonb; letras text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 begin
   if octet_length(p_estado::text) > 2000 then raise exception 'estado grande demais'; end if;
-  delete from public.salas where mexida < now() - interval '3 days';
+  delete from public.salas where mexida < now() - interval '30 days';
   if (select count(*) from public.salas) >= 2000 then return jsonb_build_object('erro', 'lotado'); end if;
   loop
     select string_agg(substr(letras, 1 + floor(random() * length(letras))::int, 1), '') into c from generate_series(1, 5);

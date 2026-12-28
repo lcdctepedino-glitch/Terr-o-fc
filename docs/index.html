@@ -244,7 +244,7 @@ const escalacoes = l => janela(l.length > 1 ? 'Escalações' : 'Adversário', `<
 function mostrar(topo) {
   if (tocando || arrasto) { espera = { topo: espera?.topo || topo }; return; } // com o dedo na tela não redesenha, senão o toque se perde
   espera = null; clearTimeout(relogio); if (J.fase === 'fim') guardarTrofeu(J); torcida(); const foco = document.activeElement?.dataset;
-  const html = TELAS[J.fase](); if (html !== desenhado || topo) tela.innerHTML = desenhado = html; TELAS[J.fase].depois?.(); batVista = J.jogo?.bat || 0; novo.hidden = J.fase === 'inicio' || J.fase === 'trofeus'; trofeus.hidden = J.fase !== 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
+  const html = TELAS[J.fase](); if (html !== desenhado || topo) tela.innerHTML = desenhado = html; TELAS[J.fase].depois?.(); batVista = J.jogo?.bat || 0; novo.hidden = J.fase === 'inicio' || J.fase === 'trofeus'; if (ACOES.pausar && !J.online) novo.textContent = J.fase === 'fim' ? 'Novo jogo' : 'Pausar'; trofeus.hidden = J.fase !== 'inicio'; creditos.hidden = J.fase !== 'inicio'; salvar();
   situacao.textContent = J.situacao !== undefined ? J.situacao : J.fase === 'inicio' ? '' : J.fase === 'trofeus' ? 'Sala de troféus' : (J.fase === 'escolha' ? `Escolha ${eu().elenco.length + eu().banco.length + 1} de ${11 + BANCO}, ` : J.fase === 'fim' ? '' : `${fase()}, `) + COMPS[J.comp].nome;
   if (topo) scrollTo(0, 0); else if (foco?.a) tela.querySelector(`[data-a="${foco.a}"]${foco.v ? `[data-v="${foco.v}"]` : ''}`)?.focus({ preventScroll: true });
   if (!J.online && J.fase === 'jogo' && !J.jogo.pausa && minuto(J.jogo) < (J.jogo.tempo + 1) * 45) relogio = setTimeout(tique, topo ? 500 : 140);
@@ -346,6 +346,7 @@ trofeus.onclick = () => ACOES.trofeus();
 tela.addEventListener('input', e => { if (e.target.id === 'nome') { J.nome = e.target.value; salvar(); } });
 let certeza; novo.onclick = () => { // segundo toque confirma
   if (J.online) return ACOES.sair();
+  if (novo.textContent === 'Pausar') return ACOES.pausar();
   if (novo.textContent !== 'Novo jogo' || J.fase === 'fim') { clearTimeout(certeza); novo.textContent = 'Novo jogo'; return ACOES.novo(); }
   novo.textContent = 'Apagar este jogo?'; certeza = setTimeout(() => novo.textContent = 'Novo jogo', 3000); };
 
