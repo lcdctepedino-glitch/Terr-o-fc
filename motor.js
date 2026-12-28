@@ -155,8 +155,8 @@ function historicos(base, usados, n, minimo, quem) {
   return ts;
 }
 // S = { comp, times, cal, rodada, grupos, mata }. Sozinho, times[0] é você; na sala online, os primeiros são as pessoas.
-function iniciarCopa(S, base, fora) {
-  const n = S.times.length, usados = new Set(S.times.flatMap(t => [...t.elenco, ...t.banco]).map(c => c.chave));
+function iniciarCopa(S, base, fora, usados = new Set(S.times.flatMap(t => [...t.elenco, ...t.banco]).map(c => c.chave))) {
+  const n = S.times.length;
   if (S.comp === 'nacional') {
     S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85, S.quem)); S.cal = [];
     abrirFase(S, pares(embaralha([...S.times.keys()])));
@@ -231,4 +231,4 @@ const l = w === a ? b : a, onde = m.pares.length === 1 ? 'na final' : `${prep(m)
 // Você caiu: simula o resto para saber quem é campeão.
 function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], neutro(S))))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { CAMPEOES, QUEM, FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar, neutro };
+if (typeof module !== 'undefined') module.exports = { CAMPEOES, QUEM, elegiveis, embaralha, FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar, neutro };

@@ -1,7 +1,8 @@
 // node teste-sala.js: campeonatos inteiros com 1 a 32 pessoas, sem rede
 const assert = require('assert'); Object.assign(globalThis, require('../motor.js')); const L = require('./sala.js'), clubes = require('../elencos.json'), sel = require('../selecoes.json'), fora = require('../continente.json');
+const QUAIS = process.argv[2] ? [process.argv[2]] : Object.keys(COMPS); // node teste-sala.js liga: só uma, para rodar em paralelo
 let maior = 0, disp = 0, paradas = 0;
-for (const comp of ['liga', 'nacional', 'continental', 'selecoes']) for (const quem of QUEM) for (const n of [1, 2, 3, 7, 8, 9, 13, 17, 32]) {
+for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 3, 7, 8, 9, 13, 17, 32]) {
   const base = comp === 'selecoes' ? sel : clubes;
   let agora = 1e12, E = { ...L.novaSala(comp, 'Normal'), dono: 'p0' }; E.cfg.quem = quem; const jogs = [...Array(n).keys()].map(i => ({ id: 'p' + i, nome: 'Pessoa ' + i, dados: {} }));
   E = L.comecarEscolha(E, agora); assert.equal(L.proximoPasso(E, jogs, [], agora, base, fora), null);
@@ -25,4 +26,20 @@ for (const comp of ['liga', 'nacional', 'continental', 'selecoes']) for (const q
   const S = L.abrirSala(E, jogs, base, fora); jogs.forEach((_, i) => assert.equal(S.res.flatMap(x => x[1]).filter(x => x[0] === i || x[1] === i).length, S.times[i].J, 'todos os jogos anotados')); if (comp === 'liga') { assert.equal(S.rodada, S.cal.length); S.times.forEach(t => assert.equal(t.J, S.cal.length)); } else { assert(S.campeao >= 0); S.times.forEach((t, i) => assert.equal(!!S.quedas[i], i !== S.campeao)); }
   assert.equal(S.times.reduce((a, t) => a + t.GP - t.GC, 0), 0); console.log(comp, n, 'pessoas,', r, 'rodadas com gente,', S.cal.length, 'no total');
 }
-assert(disp); console.log('maior estado', maior, 'bytes;', disp, 'disputas de pênaltis,', paradas, 'paradas');
+// Draft: ordem vai e volta, ninguém leva a mesma pessoa em ano nenhum, e o computador também não
+const anos = {}; for (const [k, l] of Object.entries(clubes)) for (const x of l) (anos[x[0]] ??= []).push(x[0] + '|' + k);
+for (const comp of QUAIS) for (const quem of QUEM) for (const n of [1, 2, 5, 12, ...(quem === QUEM[0] ? [32] : [])]) {
+  const base = comp === 'selecoes' ? sel : clubes, jogs = [...Array(n).keys()].map(i => ({ id: 'p' + i, nome: 'P' + i, dados: i % 2 ? { n: 1, forma: '3-5-2', e: [], b: [], k: [] } : {} }));
+  let agora = 1e12, E = { ...L.novaSala(comp, 'Normal'), dono: 'p0' }; E.cfg.quem = quem; E = L.comecarDraft(E, jogs, agora); const ordem = E.ordem; assert.equal(new Set(ordem).size, n); let picks, seguidas = [];
+  while (E.fase === 'draft') { E = JSON.parse(JSON.stringify(E)); const id = L.vezDe(E), k = E.picks.length; seguidas.push(id); agora = E.desde; picks = E.picks;
+    assert.equal(L.proximoPasso(E, jogs, [], agora + 6000, base, fora), null); const ausente = L.proximoPasso(E, jogs, [id], agora + 6000, base, fora); assert(ausente);
+    if (k) { const p = E.picks[k - 1].split('|')[0]; for (const c of anos[p]?.slice(0, 3) || []) assert.equal(L.escolherDraft(E, jogs, id, c, agora, clubes, fora), null, 'pessoa já levada'); }
+    if (n > 1) assert.equal(L.escolherDraft(E, jogs, ordem.find(x => x !== id), 'x|x|1', agora, base, fora), null, 'fora da vez');
+    E = k % 3 ? ausente : L.proximoPasso(E, jogs, [], agora + L.TEMPO.vez, base, fora); if (E.fase === 'draft') assert.equal(E.picks.length, k + 1); }
+  for (let v = 0; v < 16; v++) assert.deepEqual(seguidas.slice(v * n, v * n + n), v % 2 ? [...ordem].reverse() : ordem);
+  const T = L.abrirSala(E, jogs, base, fora).times, gente = T.filter(t => t.h).flatMap(t => [...t.elenco, ...t.banco]), ids = new Set(gente.map(c => c.id)); assert.equal(ids.size, n * 16, 'pessoa repetida');
+  T.forEach(t => { assert.equal(t.elenco.length, 11); if (t.h) { assert.equal(t.banco.length, 5); assert.equal(t.forma, +t.h.slice(1) % 2 ? '3-5-2' : '4-3-3'); } else t.elenco.forEach(c => assert(!ids.has(c.id), 'computador levou alguém do draft')); });
+  if (quem === QUEM[1]) assert(gente.every(c => CAMPEOES.has(c.clube + '|' + c.ano))); console.log('draft', comp, quem, n);
+}
+assert.equal(new Set(anos[83257].map(k => k.split('|')[1])).has('Santos'), true); for (const [a, b] of [['Bruno Henrique|Flamengo|2019', 'Bruno Henrique|Flamengo|2025'], ['Gabigol|Santos|2013', 'Gabriel|Flamengo|2019']]) { const id = x => { const [nome, c, y] = x.split('|'); return clubes[c + '|' + y].find(l => l[1] === nome)[0]; }; assert.equal(id(a), id(b), a); }
+assert(disp || QUAIS[0] === QUAIS.at(-1)); console.log('maior estado', maior, 'bytes;', disp, 'disputas de pênaltis,', paradas, 'paradas');

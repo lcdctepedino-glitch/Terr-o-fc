@@ -1,7 +1,7 @@
 // Regras da sala com amigos, sem tela nem rede. Qualquer aparelho da sala pode calcular o próximo passo.
 // E (guardado no banco) = { n, fase, cfg:{comp,modo}, dono, desde, prazo, S, ult, jogo }. n conta os campeonatos da sala.
 // Cada pessoa guarda o próprio time em dados = { n, forma, estilo, e:[[chave,pos]], b:[[chave,pos]], k:[chaves], sorteio, trocas, pronto }.
-const TEMPO = { largada: 2500, meio: 24000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1600, aviso: 2800, parada: 30000 };
+const TEMPO = { largada: 2500, meio: 24000, intervalo: 60000, rodada: 120000, fim: 6000, batida: 1600, aviso: 2800, parada: 30000, vez: 60000, ausente: 5000 };
 const CORES_AMIGOS = [['#b4532f','#ffe14d'],['#0a5cb8','#ffffff'],['#d5202b','#ffffff'],['#0b7a3b','#ffe14d'],['#5a2d91','#ffffff'],['#111111','#ffe14d'],['#ffffff','#d5202b'],['#e07b1a','#111111'],['#7cc4ee','#0b2350'],['#f5c400','#0a4a9e'],['#7d1535','#7cc4ee'],['#0f6b70','#ffffff'],['#ffffff','#0a4a9e'],['#d64f8c','#111111'],['#58431f','#ffffff'],['#9acb3c','#111111']];
 const GRUPO = 11 + BANCO;
 
@@ -26,10 +26,32 @@ const novaSala = (comp, modo) => ({ n: 1, fase: 'sala', cfg: { comp, modo } });
 const comecarEscolha = (E, agora) => ({ n: E.n, fase: 'escolha', cfg: E.cfg, dono: E.dono, desde: agora });
 const outraVez = E => ({ n: E.n + 1, fase: 'sala', cfg: E.cfg, dono: E.dono });
 
+// Draft: E = { ..., fase:'draft', ordem:[pessoas na ordem sorteada], formas, picks:[chaves], desde, prazo }. A ordem vai e volta: quem escolhe por último numa volta abre a seguinte.
+// O id da carta é o da pessoa, igual em todos os anos: quem foi escolhido num ano não vale em nenhum outro.
+const JEITO = ['Sorteio', 'Draft'];
+const comecarDraft = (E, jogs, agora) => ({ n: E.n, fase: 'draft', cfg: E.cfg, dono: E.dono, desde: agora, prazo: agora + TEMPO.vez, ordem: embaralha(jogs.map(j => j.id)), picks: [], formas: Object.fromEntries(jogs.map(j => [j.id, j.dados?.n === E.n ? j.dados.forma : '4-3-3'])) });
+const vezDe = (E, k = E.picks.length) => { const n = E.ordem.length, i = k % n; return E.ordem[Math.floor(k / n) % 2 ? n - 1 - i : i]; };
+const pessoaDe = chave => chave.split('|')[0];
+function timeDraft(E, j, base) { const t = novoTime(j.nome, E.formas[j.id], 'Posse', false); E.picks.forEach((k, i) => { if (vezDe(E, i) === j.id) contratar(t, acharCarta(k, base)); }); return t; }
+const levados = E => new Map(E.picks.map((k, i) => [pessoaDe(k), vezDe(E, i)]));
+// O estado depois da escolha, ou null se não pode: não é a vez, já levaram a pessoa ou não há vaga.
+function escolherDraft(E, jogs, id, chave, agora, base, fora) {
+  if (vezDe(E) !== id || levados(E).has(pessoaDe(chave)) || !cabe(timeDraft(E, jogs.find(j => j.id === id), base), acharCarta(chave, base), new Set())) return null;
+  const novo = { ...E, picks: [...E.picks, chave], desde: agora, prazo: agora + TEMPO.vez };
+  return novo.picks.length < E.ordem.length * GRUPO ? novo : montarCampeonato(novo, jogs, agora, base, fora);
+}
+// Acabou o tempo ou a pessoa saiu: o computador escolhe um dos melhores para as vagas dela.
+function draftSozinho(E, jogs, agora, base, fora) {
+  const id = vezDe(E), t = timeDraft(E, jogs.find(j => j.id === id), base), ja = levados(E); let l = [];
+  for (const q of [E.cfg.quem, QUEM[0]]) if (!l.length) l = elegiveis(base, q).flatMap(k => base[k].map(x => carta(k, x))).filter(c => !ja.has(String(c.id)) && cabe(t, c, new Set()) && (t.elenco.length === 11 || vagas(t, c.pos)));
+  return escolherDraft(E, jogs, id, sorteia(l.sort((a, b) => b.nota - a.nota).slice(0, 20)).chave, agora, base, fora);
+}
+
 // Todos escolheram (ou alguém mandou seguir): completa quem falta, chama o computador e monta a tabela.
 function montarCampeonato(E, jogs, agora, base, fora) {
-  const usados = new Set(jogs.flatMap(j => j.dados?.n === E.n ? j.dados.k : []));
+  const ja = E.picks && levados(E), usados = new Set(ja ? [base, fora].flatMap(b => Object.keys(b).flatMap(k => b[k].filter(x => ja.has(String(x[0]))).map(x => x[0] + '|' + k))) : jogs.flatMap(j => j.dados?.n === E.n ? j.dados.k : []));
   const S = { comp: E.cfg.comp, quem: E.cfg.quem, rodada: 0, times: jogs.map(j => {
+    if (ja) { const t = timeDraft(E, j, base); t.h = j.id; t.pad = fecharTime(t); return t; }
     const ok = completo(j.dados, E.n), d = j.dados?.n === E.n ? j.dados : { forma: '4-3-3', estilo: 'Posse', e: [], b: [] }, t = abrirTime(d, j.nome, false, base, fora); t.h = j.id;
     while (t.elenco.length + t.banco.length < GRUPO) { const c = sorteia(sortearElenco(base, t, usados, E.cfg.quem).cartas.filter(c => cabe(t, c, usados)).slice(0, 4)); contratar(t, c); usados.add(c.chave); }
     if (!ok) t.pad = fecharTime(t); return t; }) };
@@ -37,7 +59,7 @@ function montarCampeonato(E, jogs, agora, base, fora) {
     const n = S.times.length, total = Math.max(8, n + n % 2);
     CPUS.slice(0, total - n).forEach(nome => { const t = novoTime(nome, sorteia(Object.keys(FORM)), sorteia(ESTILOS), true); for (let i = 0; i < GRUPO; i++) escolhaCpu(base, t, usados, E.cfg.quem); S.times.push(t); });
     S.cal = calendario(total); if (total > 10) S.cal = S.cal.slice(0, total - 1); // com muita gente, só um turno
-  } else iniciarCopa(S, base, fora);
+  } else iniciarCopa(S, base, fora, ja ? usados : undefined);
   return { n: E.n, fase: 'rodada', cfg: E.cfg, dono: E.dono, prazo: agora + TEMPO.rodada, S: fecharSala(S) };
 }
 
@@ -98,6 +120,7 @@ const passosSala = E => Math.max(0, ...(E.jogo.pens || []).map((l, i) => l && E.
 const batidaDe = (E, agora) => Math.max(0, Math.min(passosSala(E), Math.floor((agora - apitoDe(E.jogo) - TEMPO.batida) / TEMPO.batida)));
 // O próximo estado da sala, ou null se ainda não é hora.
 function proximoPasso(E, jogs, sumidos, agora, base, fora) {
+  if (E.fase === 'draft') return agora < E.prazo && !(sumidos.includes(vezDe(E)) && agora > E.desde + TEMPO.ausente) ? null : draftSozinho(E, jogs, agora, base, fora);
   if (E.fase === 'escolha') return faltam(E, jogs, []).length ? null : montarCampeonato(E, jogs, agora, base, fora);
   if (E.fase === 'rodada') return faltam(E, jogs, sumidos).length && agora < E.prazo ? null : jogarTempo(E, jogs, 0, agora, base, fora);
   if (E.fase !== 'jogo') return null;
@@ -107,4 +130,4 @@ function proximoPasso(E, jogs, sumidos, agora, base, fora) {
 }
 const minutoDe = (jogo, agora, p = jogo.pausa) => jogo.tempo * 45 + Math.max(0, Math.min(45, Math.floor(((p && agora > p.desde ? Math.max(p.desde, agora - (p.ate - p.desde)) : agora) - jogo.ini) / TEMPO.meio * 45)));
 
-if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo };
+if (typeof module !== 'undefined') module.exports = { TEMPO, novaSala, comecarEscolha, outraVez, montarCampeonato, proximoPasso, faltam, abrirSala, fecharTime, abrirTime, completo, minutoDe, batidaDe, passosSala, apitoDe, parado, pararJogo, voltarJogo, comecarDraft, vezDe, escolherDraft, timeDraft, levados };
