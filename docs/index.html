@@ -101,11 +101,11 @@ const TACA = '<svg class="taca" viewBox="0 0 120 130" role="img" aria-label="Ta�
 
 function campo(forma, elenco) {
   const F = FORM[forma], linha = (n, y, m = 0) => Array.from({ length: n }, (_, i) => [m + (400 - 2*m) * (i + .5) / n, y]);
-  const L = { ATA: linha(F.n.ATA, 75), MEI: F.meio.flatMap((n, i) => linha(n, F.meio.length === 1 ? 205 : [245, 160][i])),
-    LAT: F.n.LAT ? [[50, 305], [350, 305]] : [], ZAG: linha(F.n.ZAG, 350, F.n.ZAG === 2 ? 100 : F.n.LAT ? 76 : 30), GOL: [[200, 450]] }; let s = '';
+  const L = { ATA: linha(F.n.ATA, 42), MEI: F.meio.flatMap((n, i) => linha(n, F.meio.length === 1 ? 160 : [200, 121][i])),
+    LAT: F.n.LAT ? [[50, 279], [350, 279]] : [], ZAG: linha(F.n.ZAG, 358, F.n.ZAG === 2 ? 100 : 30), GOL: [[200, 445]] }; let s = '';
   for (const p in L) { const l = elenco.filter(c => c.pos === p);
     for (let i = 0; i < L[p].length; i++) { const c = l[i], [x, y] = L[p][i];
-      s += `<g transform="translate(${x} ${y})"><ellipse cx="7" cy="25" rx="20" ry="5" fill="#0005"/>${c ? pano(cores(c.clube)) : `<path d="${CORPO}" fill="#0002" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>`}<text y="9" ${c ? `style="fill:${letra(cores(c.clube)[0])};font-size:16px"` : ''}>${c && !cego() ? c.nota : p}</text>${c?.nat ? '<circle cx="21" cy="-17" r="9" fill="#ffe14d"/><text x="21" y="-12" style="fill:#1b1d17">!</text>' : ''}${c ? `<text y="40">${esc(c.nome.length > 13 ? c.nome.slice(0, 12) + '…' : c.nome)}</text>` : ''}</g>`; } }
+      s += `<g transform="translate(${x} ${y})"><ellipse cx="7" cy="25" rx="20" ry="5" fill="#0005"/><g transform="scale(1.15)">${c ? pano(cores(c.clube)) : `<path d="${CORPO}" fill="#0002" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>`}</g><text y="9" style="font-size:${c && !cego() ? 17 : 12}px${c ? `;fill:${letra(cores(c.clube)[0])}` : ''}">${c && !cego() ? c.nota : p}</text>${c?.nat ? '<circle cx="24" cy="-18" r="9" fill="#ffe14d"/><text x="24" y="-13" style="fill:#1b1d17">!</text>' : ''}${c ? `<text y="41">${esc(c.nome.length > 13 ? c.nome.slice(0, 12) + '…' : c.nome)}</text>` : ''}</g>`; } }
   return `<svg id="campo" viewBox="0 0 400 510" role="img" aria-label="Campo com ${elenco.length} de 11 jogadores"><g fill="#a14826"><path d="M0 60Q120 20 210 80T400 60V150Q260 190 150 140T0 170Z"/><path d="M0 330Q90 280 220 340T400 310V400Q300 450 170 400T0 430Z"/></g><g fill="none" stroke="#fff9" stroke-width="3"><path d="M12 12H388V498H12ZM12 255H388M110 12V80H290V12M110 498V420H290V498M160 12V34H240V12M160 498V476H240V498"/><circle cx="200" cy="255" r="48"/></g>${s}</svg>`;
 }
 const classif = ts => `<table><thead><tr><th></th><th>Time</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead><tbody>${tabela(ts).map((t, i) => `<tr class="${t === eu() ? 'eu' : ''}"><td>${i+1}</td><td>${camisa(t)}${esc(t.nome)}</td><td>${t.P}</td><td>${t.J}</td><td>${t.V}</td><td>${t.GP - t.GC}</td></tr>`).join('')}</tbody></table>`;
