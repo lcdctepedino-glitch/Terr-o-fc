@@ -1,6 +1,6 @@
 // Sala com amigos: cria, entra e mantém a tela igual ao que está guardado no banco.
 window.TerraoOnline = T => {
-  const { TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, esc } = T, CFG = window.TERRAO, GUARDA = 'terrao-sala';
+  const { TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc } = T, CFG = window.TERRAO, GUARDA = 'terrao-sala';
   let eu = null;     // { codigo, id, segredo }
   let st = null;     // { E, passo, versao, jogs, sumidos, dif }
   let meu = null;    // { n, time, sorteio, trocas, pronto }: o que você está mexendo agora
@@ -17,7 +17,7 @@ window.TerraoOnline = T => {
   const jogs = () => meu ? st.jogs.map(j => j.id === eu.id ? { ...j, dados: dados() } : j) : st.jogs; // o seu vem daqui, que é mais novo
   const usados = () => new Set(st.jogs.filter(j => j.dados?.n === st.E.n).flatMap(j => j.dados.k).concat(meu ? dados().k : []));
   const elencos = () => st.E.cfg.comp === 'selecoes' ? sel : base;
-  const sortear = menos => { meu.sorteio = sortearElenco(elencos(), meu.time, usados(), menos); };
+  const sortear = menos => { meu.sorteio = sortearElenco(elencos(), meu.time, usados(), st.E.cfg.quem, menos); };
   const inicioDados = () => ({ n: st.E.n, time: novoTime(nome(eu.id), '4-3-3', 'Posse', false), trocas: 3 });
 
   function carregarMeu() {
@@ -118,6 +118,7 @@ window.TerraoOnline = T => {
     return `<div class="duas"><div>${janela(`Sala ${eu.codigo}`, `<p>Mande este link para os amigos:</p><p class="link">${esc(link())}</p><div class="linha"><button class="sim" data-a="copiar">${vez ? 'Link copiado' : 'Copiar o link'}</button></div>
       <h3>Na sala <small>${st.jogs.length} de 32</small></h3><ul class="reservas">${st.jogs.map(j => `<li>${esc(j.nome)}${j.id === E.dono ? ' (dono da sala)' : ''}${j.id === eu.id ? ', você' : ''}${st.sumidos.includes(j.id) ? ', ausente' : ''}</li>`).join('')}</ul>`)}
       ${janela('Campeonato', `${dono ? botoes(Object.keys(COMPS), E.cfg.comp, 'cfgcomp', o => COMPS[o].nome) : `<p><b>${COMPS[E.cfg.comp].nome}</b>, escolhido por ${esc(nome(E.dono))}.</p>`}<p class="obs">${DICAS[E.cfg.comp]}</p>
+      <span class="rot">Times no sorteio</span>${dono ? botoes(QUEM, E.cfg.quem || QUEM[0], 'cfgquem') : `<p><b>${E.cfg.quem || QUEM[0]}</b></p>`}<p class="obs">${dicaQuem(E.cfg.quem, E.cfg.comp)}</p>
       <span class="rot">Dificuldade</span>${dono ? botoes(['Normal', 'Difícil'], E.cfg.modo, 'cfgmodo') : `<p><b>${E.cfg.modo}</b></p>`}<p class="obs">${E.cfg.modo === 'Normal' ? 'Todos veem a nota de cada jogador.' : 'As notas ficam escondidas até cada um fechar o time.'}</p>
       ${dono ? '<div class="linha"><button class="sim" data-a="comecarSala">Começar para todos</button></div>' : `<p>Esperando ${esc(nome(E.dono))} começar.</p>`}`)}</div>
       ${janela('Sua formação', `${botoes(Object.keys(FORM), t.forma, 'minhaForma')}<p class="obs">${FORM[t.forma].dica}. Dá para mudar durante o campeonato.</p>${campo(t.forma, [])}`)}</div>`; });
@@ -130,7 +131,7 @@ window.TerraoOnline = T => {
 
   function sair() { eu = st = meu = null; guardar(); desenho = ''; history.replaceState(null, '', location.pathname); T.J = solo(); T.novo.textContent = 'Novo jogo'; T.mostrar(true); }
   const salvo = () => { try { const j = JSON.parse(localStorage.getItem('terrao-v1')); return j?.fase && j.fase !== 'inicio' && j.fase !== 'fim' ? j : null; } catch { return null; } };
-  const solo = () => ({ fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse', temp:true }); // temp: não apaga o jogo sozinho salvo
+  const solo = () => ({ fase:'inicio', comp:'liga', quem:'Todos', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse', temp:true }); // temp: não apaga o jogo sozinho salvo
   async function conectar(f) {
     erro = ''; const n = document.getElementById('nomeSala').value.trim(); nomeEntrada = n;
     if (!n) { erro = 'Escreva seu nome primeiro.'; return T.mostrar(); }
@@ -142,7 +143,7 @@ window.TerraoOnline = T => {
     criar: () => conectar(n => rpc('criar', { p_nome: n, p_estado: novaSala('liga', 'Normal') })),
     entrar: () => conectar(n => rpc('entrar', { p_nome: n, p_codigo: document.getElementById('codigo').value })),
     copiar: () => { navigator.clipboard?.writeText(link()).then(() => { vez = 1; ver(); setTimeout(() => { vez = 0; if (eu) ver(); }, 2500); }).catch(() => {}); },
-    cfgcomp: v => config({ comp: v }), cfgmodo: v => config({ modo: v }),
+    cfgcomp: v => config({ comp: v }), cfgquem: v => config({ quem: v }), cfgmodo: v => config({ modo: v }),
     minhaForma: v => { meu.time.forma = v; enviar(); ver(); },
     comecarSala: () => mandar('sala', E => comecarEscolha(E, agora())), completar: () => mandar('escolha', E => montarCampeonato(E, jogs(), agora(), elencos(), fora)), outra: () => mandar('fim', outraVez),
     pronto: () => { meu.pronto = meu.pronto === marca() ? null : marca(); enviar(); ver(); },

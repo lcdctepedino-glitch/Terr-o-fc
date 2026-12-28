@@ -67,9 +67,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const NOME = { GOL:'Goleiros', ZAG:'Zagueiros', LAT:'Laterais', MEI:'Meias', ATA:'Atacantes' }, CHAVE = 'terrao-v1';
 let base, fora, sel, J = null, relogio;
 const MODOS = { Normal:'Você vê a nota de cada jogador.', Difícil:'As notas ficam escondidas até você fechar o time. Vale o que você sabe de futebol.' };
-const inicio = { fase:'inicio', comp:'liga', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
+const inicio = { fase:'inicio', comp:'liga', quem:'Todos', modo:'Normal', nome:'', forma:'4-3-3', estilo:'Posse' };
 const ix = () => J.eu || 0; // seu lugar em J.times: 0 sozinho, outro na sala online
 const eu = () => J.times[ix()];
+const dicaQuem = (quem, comp) => quem !== QUEM[1] ? 'Sai qualquer time da base.' : comp === 'selecoes' ? 'Só saem as seleções campeãs do mundo, no ano do título. A maioria dos adversários também é campeã.' : 'Só saem times no ano em que ganharam o Brasileirão, a Copa do Brasil ou a Libertadores. Nas copas, a maioria dos adversários também é campeã.';
 const cego = () => J.modo === 'Difícil' && J.fase === 'escolha';
 const salvar = () => { if (J.online || J.temp) return; try { localStorage.setItem(CHAVE, JSON.stringify(J)); } catch {} };
 const usados = () => new Set(J.times.flatMap(t => [...t.elenco, ...t.banco].map(c => c.chave)));
@@ -189,6 +190,7 @@ const TELAS = {
     <p>A cada vez sai ${J.comp === 'selecoes' ? 'uma seleção e um ano de Copa do Mundo' : 'um clube brasileiro e um ano'}. Você leva um jogador. Com 11 titulares e 5 reservas, começa a disputa.</p>
     <label for="nome">Nome do seu time</label><input id="nome" maxlength="20" placeholder="Meu Time" value="${esc(J.nome)}">
     <span class="rot">Campeonato</span>${botoes(Object.keys(COMPS), J.comp, 'comp', o => COMPS[o].nome)}<p class="obs">${COMPS[J.comp].dica}</p>
+    <span class="rot">Times no sorteio</span>${botoes(QUEM, J.quem || QUEM[0], 'quem')}<p class="obs">${dicaQuem(J.quem, J.comp)}</p>
     <span class="rot">Dificuldade</span>${botoes(Object.keys(MODOS), J.modo || 'Normal', 'modo')}<p class="obs">${MODOS[J.modo || 'Normal']}</p>
     <span class="rot">Formação</span>${botoes(Object.keys(FORM), J.forma, 'forma')}<p class="obs">${FORM[J.forma].dica}. Dá para mudar antes de cada jogo, no intervalo e com a bola rolando.</p>
     <div class="linha"><button class="sim" data-a="comecar">Começar a escolha</button></div></div></section>${janela('Formação ' + J.forma, campo(J.forma, []))}</div>`,
@@ -257,6 +259,7 @@ const sortearPens = () => { const p = J.jogo; if (p.outros) p.pens = disputas(J,
 
 const ACOES = {
   comp: v => { J.comp = v; mostrar(); },
+  quem: v => { J.quem = v; mostrar(); },
   modo: v => { J.modo = v; mostrar(); },
   forma: v => { J.forma = v; mostrar(); },
   estilo: v => { eu().estilo = v; mostrar(); },
@@ -265,16 +268,16 @@ const ACOES = {
   troca: ([x, y]) => { pego = null; const a = titular(achar(x)), b = titular(achar(y)); if (a && b) trocarPosicao(eu(), x, y); else substituir(eu(), a ? x : y, a ? y : x); mostrar(); },
   comecar: () => {
     const formas = Object.keys(FORM);
-    J = { fase:'escolha', comp:J.comp, modo:J.modo, trocas:3, rodada:0, cal: calendario(8), aviso:'', ultimos:null, jogo:null,
+    J = { fase:'escolha', comp:J.comp, quem:J.quem, modo:J.modo, trocas:3, rodada:0, cal: calendario(8), aviso:'', ultimos:null, jogo:null,
       times: [novoTime(J.nome.trim() || 'Meu Time', J.forma, J.estilo, false), ...(J.comp !== 'liga' ? [] : CPUS).map(n => novoTime(n, sorteia(formas), sorteia(ESTILOS), true))] };
-    J.sorteio = sortearElenco(elencos(), eu(), usados()); mostrar(true);
+    J.sorteio = sortearElenco(elencos(), eu(), usados(), J.quem); mostrar(true);
   },
-  trocar: () => { J.trocas--; J.sorteio = sortearElenco(elencos(), eu(), usados(), J.sorteio.chave); mostrar(true); },
+  trocar: () => { J.trocas--; J.sorteio = sortearElenco(elencos(), eu(), usados(), J.quem, J.sorteio.chave); mostrar(true); },
   pegar: v => {
     const u = usados(), c = J.sorteio.cartas[v]; contratar(eu(), c); u.add(c.chave);
-    const r = J.times.slice(1).map(t => [t, escolhaCpu(elencos(), t, u)]).filter(x => x[1]).sort((a, b) => b[1].nota - a[1].nota)[0];
+    const r = J.times.slice(1).map(t => [t, escolhaCpu(elencos(), t, u, J.quem)]).filter(x => x[1]).sort((a, b) => b[1].nota - a[1].nota)[0];
     J.aviso = !r ? '' : `${r[0].nome} levou ${r[1].nome} (${r[1].clube} ${r[1].ano}${cego() ? '' : `, nota ${r[1].nota}`}).`;
-    if (eu().elenco.length + eu().banco.length === 11 + BANCO) { J.fase = 'rodada'; J.sorteio = null; if (J.comp !== 'liga') iniciarCopa(J, elencos(), fora); } else J.sorteio = sortearElenco(elencos(), eu(), u);
+    if (eu().elenco.length + eu().banco.length === 11 + BANCO) { J.fase = 'rodada'; J.sorteio = null; if (J.comp !== 'liga') iniciarCopa(J, elencos(), fora); } else J.sorteio = sortearElenco(elencos(), eu(), u, J.quem);
     mostrar(true);
   },
   jogar: () => { pego = null; const [a, b] = meuJogo(); J.jogo = { a, b, tempo:0, min:0, estA: estiloCpu(J.times[a]), estB: estiloCpu(J.times[b]) }; J.jogo.ev = meio(0);
@@ -299,7 +302,7 @@ const ACOES = {
   trofeus: () => { J = { ...J, fase: 'trofeus', ver: null }; mostrar(true); },
   verTrofeu: v => { J.ver = +v; mostrar(true); },
   fecharTrofeu: () => { if (J.ver != null) J.ver = null; else J.fase = 'inicio'; mostrar(true); },
-  novo: () => { J = { ...inicio, comp: J.comp, modo: J.modo || 'Normal', nome: eu().nome, forma: eu().forma }; mostrar(true); },
+  novo: () => { J = { ...inicio, comp: J.comp, quem: J.quem || QUEM[0], modo: J.modo || 'Normal', nome: eu().nome, forma: eu().forma }; mostrar(true); },
 };
 // Arrastar: com o mouse, ou pela alça, começa na hora; com o dedo no nome, depois de segurar um instante, para não atrapalhar a rolagem.
 let arrasto = null, soltou = 0, tocando = false, tirando, espera = null, desenhado = '';
@@ -343,7 +346,7 @@ Promise.all(['elencos.json', 'continente.json', 'selecoes.json'].map(f => fetch(
     s?.times?.forEach(t => { if (!t.banco) { t.banco = []; if (!FORM[t.forma].n.LAT) t.elenco.forEach(c => { if (c.pos === 'LAT') c.pos = 'MEI'; }); } }); // e antes do banco de reservas 
     s?.times?.[0].elenco.forEach(c => escalar(c, c.pos)); return s; }; // refaz a perda de quem está fora de posição
   // online.js só existe no site: acrescenta a sala com amigos
-  window.TerraoOnline?.({ TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
+  window.TerraoOnline?.({ TELAS, ACOES, base, fora, sel, janela, camisa, campo, botoes, dicaQuem, esc, mostrar, marcar, minuto, novo, velho, get J() { return J; }, set J(v) { J = v; } });
   if (J?.fase === 'fim') guardarTrofeu(velho(J)); // título ganho antes de existir a sala de troféus
   const ligar = s => { if (J?.online) return; J = window.TERRAO ? { ...inicio, temp: true } : velho(s?.fase ? s : J?.fase ? J : { ...inicio }); mostrar(); };
   const h = window.claude?.hot; h?.snapshot?.(() => J); h?.ready ? h.ready(ligar) : ligar(h?.data);

@@ -45,12 +45,16 @@ for (const e of M.ESTILOS) { const b = { ...a, estilo: e }; let v = 0, d = 0; fo
 
 // Copas
 const fora = require('./continente.json'), sel = require('./selecoes.json');
-for (const comp of ['nacional', 'continental', 'selecoes']) {
+// campeões: todos existem na base, e o sorteio só sai deles enquanto houver quem sirva
+{ const todos = { ...base, ...sel }; for (const k of M.CAMPEOES) assert(todos[k], k); assert(M.CAMPEOES.has('Flamengo|1981') && M.CAMPEOES.has('Atlético-MG|1971') && !M.CAMPEOES.has('América-MG|1971') && !M.CAMPEOES.has('Flamengo|1971'));
+  for (const b of [base, sel]) { const t = M.novoTime('x', '4-3-3', 'Posse', false), u = new Set(), v = new Set(); for (let i = 0; i < 3000; i++) { const k = M.sortearElenco(b, t, u, M.QUEM[1]).chave; assert(M.CAMPEOES.has(k)); v.add(k); } assert.equal(v.size, Object.keys(b).filter(k => M.CAMPEOES.has(k)).length); console.log('campeões no sorteio', v.size);
+    const tudo = new Set(Object.keys(b).filter(k => M.CAMPEOES.has(k)).flatMap(k => b[k].map(l => l[0] + '|' + k))); assert(!M.CAMPEOES.has(M.sortearElenco(b, t, tudo, M.QUEM[1]).chave)); } }
+for (const quem of M.QUEM) for (const comp of ['nacional', 'continental', 'selecoes']) {
   const pool = comp === 'selecoes' ? sel : base;
   const n = 600, cont = {}; let tit = 0, final = 0, med = 0, cg = 0, meu = 0;
   for (let s = 0; s < n; s++) {
-    const t = M.novoTime('Eu', M.sorteia(Object.keys(M.FORM)), 'Posse', false), u = new Set(), S = { comp, times: [t], rodada: 0 };
-    while (t.elenco.length + t.banco.length < 16) { const c = M.sortearElenco(pool, t, u).cartas.find(c => M.cabe(t, c, u)); M.contratar(t, c); u.add(c.chave); } melhores(t);
+    const t = M.novoTime('Eu', M.sorteia(Object.keys(M.FORM)), 'Posse', false), u = new Set(), S = { comp, quem, times: [t], rodada: 0 };
+    while (t.elenco.length + t.banco.length < 16) { const c = M.sortearElenco(pool, t, u, quem).cartas.find(c => M.cabe(t, c, u)); M.contratar(t, c); u.add(c.chave); } melhores(t);
     M.iniciarCopa(S, pool, fora);
     assert.equal(S.times.length, M.COMPS[comp].times); assert.equal(new Set(S.times.map(x => x.nome)).size, S.times.length);
     S.times.slice(1).forEach(x => { assert.equal(x.elenco.length, 11); assert(!x.elenco.some(c => u.has(c.chave))); med += M.geral(x) / (S.times.length - 1); }); meu += M.geral(t);
@@ -58,5 +62,5 @@ for (const comp of ['nacional', 'continental', 'selecoes']) {
     assert.equal(S.rodada, { nacional: 7, continental: 13, selecoes: 7 }[comp]); assert.equal(S.campeao === 0, !S.caiu);
     tit += S.campeao === 0; const k = S.caiu || 'campeão'; cont[k] = (cont[k] || 0) + 1;
   }
-  console.log(comp, 'título', pc(tit / n), 'média minha', (meu/n).toFixed(1), 'deles', (med/n).toFixed(1), cont);
+  console.log(quem, comp, 'título', pc(tit / n), 'média minha', (meu/n).toFixed(1), 'deles', (med/n).toFixed(1), cont);
 }

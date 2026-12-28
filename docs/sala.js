@@ -29,13 +29,13 @@ const outraVez = E => ({ n: E.n + 1, fase: 'sala', cfg: E.cfg, dono: E.dono });
 // Todos escolheram (ou alguém mandou seguir): completa quem falta, chama o computador e monta a tabela.
 function montarCampeonato(E, jogs, agora, base, fora) {
   const usados = new Set(jogs.flatMap(j => j.dados?.n === E.n ? j.dados.k : []));
-  const S = { comp: E.cfg.comp, rodada: 0, times: jogs.map(j => {
+  const S = { comp: E.cfg.comp, quem: E.cfg.quem, rodada: 0, times: jogs.map(j => {
     const ok = completo(j.dados, E.n), d = j.dados?.n === E.n ? j.dados : { forma: '4-3-3', estilo: 'Posse', e: [], b: [] }, t = abrirTime(d, j.nome, false, base, fora); t.h = j.id;
-    while (t.elenco.length + t.banco.length < GRUPO) { const c = sorteia(sortearElenco(base, t, usados).cartas.filter(c => cabe(t, c, usados)).slice(0, 4)); contratar(t, c); usados.add(c.chave); }
+    while (t.elenco.length + t.banco.length < GRUPO) { const c = sorteia(sortearElenco(base, t, usados, E.cfg.quem).cartas.filter(c => cabe(t, c, usados)).slice(0, 4)); contratar(t, c); usados.add(c.chave); }
     if (!ok) t.pad = fecharTime(t); return t; }) };
   if (S.comp === 'liga') {
     const n = S.times.length, total = Math.max(8, n + n % 2);
-    CPUS.slice(0, total - n).forEach(nome => { const t = novoTime(nome, sorteia(Object.keys(FORM)), sorteia(ESTILOS), true); for (let i = 0; i < GRUPO; i++) escolhaCpu(base, t, usados); S.times.push(t); });
+    CPUS.slice(0, total - n).forEach(nome => { const t = novoTime(nome, sorteia(Object.keys(FORM)), sorteia(ESTILOS), true); for (let i = 0; i < GRUPO; i++) escolhaCpu(base, t, usados, E.cfg.quem); S.times.push(t); });
     S.cal = calendario(total); if (total > 10) S.cal = S.cal.slice(0, total - 1); // com muita gente, só um turno
   } else iniciarCopa(S, base, fora);
   return { n: E.n, fase: 'rodada', cfg: E.cfg, dono: E.dono, prazo: agora + TEMPO.rodada, S: fecharSala(S) };

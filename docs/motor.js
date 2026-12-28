@@ -56,22 +56,27 @@ function substituir(t, sai, entra) {
 }
 
 
-function sortearElenco(base, t, usados, menos) {
-  for (;;) {
-    const chave = sorteia(Object.keys(base));
+// Campeões do Brasileirão (com Taça Brasil e Robertão), da Copa do Brasil, da Libertadores ou da Copa do Mundo, no ano do título.
+const CAMPEOES = new Set(`Athletico-PR 2001 2019|Atlético-MG 1971 2013 2014 2021|Bahia 1959 1988|Botafogo 1968 1995 2024|Corinthians 1990 1995 1998 1999 2002 2005 2009 2011 2012 2015 2017 2025|Coritiba 1985|Cruzeiro 1966 1976 1993 1996 1997 2000 2003 2013 2014 2017 2018|Flamengo 1980 1981 1982 1983 1990 1992 2006 2009 2013 2019 2020 2022 2024 2025 2026|Fluminense 1970 1984 2007 2010 2012 2023|Grêmio 1981 1983 1989 1994 1995 1996 1997 2001 2016 2017|Guarani 1978|Internacional 1975 1976 1979 1992 2006 2010|Juventude 1999|Palmeiras 1960 1967 1969 1972 1973 1993 1994 1998 1999 2012 2015 2016 2018 2020 2021 2022 2023 2026|Santos 1961 1962 1963 1964 1965 1968 2002 2004 2010 2011|Sport 1987 2008|São Paulo 1977 1986 1991 1992 1993 2005 2006 2007 2008 2023|Vasco 1974 1989 1997 1998 2000 2011
+Alemanha 2014|Alemanha Ocidental 1954 1974 1990|Argentina 1978 1986 2022|Brasil 1958 1962 1970 1994 2002|Espanha 2010 2026|França 1998 2018|Inglaterra 1966|Itália 1982 2006|Uruguai 1950`.split(/[|\n]/).flatMap(l => { const [clube, anos] = l.split(/ (?=\d)(.*)/); return anos.split(' ').map(a => `${clube}|${a}`); }));
+const QUEM = ['Todos', 'Só campeões'];
+const elegiveis = (base, quem) => Object.keys(base).filter(k => quem !== QUEM[1] || CAMPEOES.has(k));
+function sortearElenco(base, t, usados, quem, menos) {
+  for (const q of [quem, QUEM[0]]) for (const chave of embaralha(elegiveis(base, q))) { // se nenhum campeão serve mais, vale a base toda
+    if (chave === menos) continue;
     const l = base[chave].map(x => carta(chave, x));
-    if (chave !== menos && l.some(c => cabe(t, c, usados))) return { chave, cartas: l };
+    if (l.some(c => cabe(t, c, usados))) return { chave, cartas: l };
   }
 }
-function escolhaCpu(base, t, usados) {
-  if (t.elenco.length === 11) return reforcoCpu(base, t, usados);
-  const ops = sortearElenco(base, t, usados).cartas.filter(c => cabe(t, c, usados));
+function escolhaCpu(base, t, usados, quem) {
+  if (t.elenco.length === 11) return reforcoCpu(base, t, usados, quem);
+  const ops = sortearElenco(base, t, usados, quem).cartas.filter(c => cabe(t, c, usados));
   const c = sorteia(ops.slice(0, 2)); // às vezes erra a melhor opção
   t.elenco.push(c); usados.add(c.chave); return c;
 }
 // Enquanto você monta o banco, o computador troca o titular que mais ganha com o time sorteado. null se ninguém melhora.
-function reforcoCpu(base, t, usados) {
-  const chave = sorteia(Object.keys(base)), pior = p => t.elenco.filter(c => c.pos === p).sort((a, b) => a.nota - b.nota)[0];
+function reforcoCpu(base, t, usados, quem) {
+  const chave = sorteia(elegiveis(base, quem)), pior = p => t.elenco.filter(c => c.pos === p).sort((a, b) => a.nota - b.nota)[0];
   const [c] = base[chave].map(l => carta(chave, l)).filter(c => pior(c.pos) && c.nota > pior(c.pos).nota && !usados.has(c.chave) && !t.elenco.some(x => x.id === c.id)).sort((a, b) => (b.nota - pior(b.pos).nota) - (a.nota - pior(a.pos).nota));
   if (!c) return null;
   t.elenco[t.elenco.indexOf(pior(c.pos))] = c; usados.add(c.chave); return c;
@@ -138,14 +143,14 @@ function timeHistorico(chave, lista, usados) {
   }
   return null;
 }
-// n times fortes, um por clube
-function historicos(base, usados, n, minimo) {
-  const clubes = new Set(), ts = [];
-  for (const m of [minimo, 0]) for (const k of embaralha(Object.keys(base))) {
+// n times fortes, um por clube. No modo campeões, primeiro os campeões, em qualquer ano, e depois quem chega perto deles
+function historicos(base, usados, n, minimo, quem) {
+  const clubes = new Set(), ts = [], ja = new Set();
+  for (const [q, m] of quem === QUEM[1] ? [[quem, 85], [quem, 80], [QUEM[0], 82], [QUEM[0], minimo], [QUEM[0], 0]] : [[quem, minimo], [quem, 0]]) for (const k of embaralha(elegiveis(base, q))) {
     if (ts.length === n) return ts;
-    if (clubes.has(k.split('|')[0])) continue;
+    if (ja.has(k) || q !== QUEM[1] && clubes.has(k.split('|')[0])) continue;
     const t = timeHistorico(k, base[k], usados);
-    if (t && geral(t) >= m) { ts.push(t); clubes.add(k.split('|')[0]); }
+    if (t && geral(t) >= m) { ts.push(t); ja.add(k); clubes.add(k.split('|')[0]); }
   }
   return ts;
 }
@@ -153,11 +158,11 @@ function historicos(base, usados, n, minimo) {
 function iniciarCopa(S, base, fora) {
   const n = S.times.length, usados = new Set(S.times.flatMap(t => [...t.elenco, ...t.banco]).map(c => c.chave));
   if (S.comp === 'nacional') {
-    S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85)); S.cal = [];
+    S.times.push(...historicos(base, usados, (n > 16 ? 32 : 16) - n, 85, S.quem)); S.cal = [];
     abrirFase(S, pares(embaralha([...S.times.keys()])));
   } else {
-    const sel = S.comp === 'selecoes'; if (!sel) S.times.push(...historicos(fora, usados, Math.min(20, 32 - n), 80));
-    S.times.push(...historicos(base, usados, 32 - S.times.length, sel ? 70 : 85));
+    const sel = S.comp === 'selecoes'; if (!sel) S.times.push(...historicos(fora, usados, Math.min(S.quem === QUEM[1] ? 8 : 20, 32 - n), 80, S.quem));
+    S.times.push(...historicos(base, usados, 32 - S.times.length, sel ? 70 : 85, S.quem));
     const o = embaralha([...S.times.keys()]);
     S.grupos = Array.from({ length: 8 }, (_, g) => o.slice(g * 4, g * 4 + 4));
     S.cal = calendario(4).slice(0, sel ? 3 : 6).map(r => S.grupos.flatMap(g => r.map(([a, b]) => [g[a], g[b]])));
@@ -226,4 +231,4 @@ const l = w === a ? b : a, onde = m.pares.length === 1 ? 'na final' : `${prep(m)
 // Você caiu: simula o resto para saber quem é campeão.
 function terminar(S) { const rec = S.recado; while (!avancar(S, S.cal[S.rodada].map(([a, b]) => jogoCpu(S.times[a], S.times[b], neutro(S))))); S.recado = rec; }
 
-if (typeof module !== 'undefined') module.exports = { FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar, neutro };
+if (typeof module !== 'undefined') module.exports = { CAMPEOES, QUEM, FORM, ESTILOS, CPUS, vence, novoTime, sortearElenco, escolhaCpu, cabe, contratar, mudarForma, substituir, trocarPosicao, natural, perda, BANCO, vagas, forca, geral, meioTempo, conta, computar, jogoCpu, calendario, tabela, sorteia, COMPS, iniciarCopa, avancar, terminar, historicos, carta, escalar, disputas, gols, PARADAS, retrato, anotar, neutro };
