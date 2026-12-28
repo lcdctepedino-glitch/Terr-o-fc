@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #0b5fd0;outline-offse
 input{width:100%;font-size:16px;margin-top:4px;padding:8px 10px;background:#fff;border:2px solid;border-color:var(--sombra) var(--luz) var(--luz) var(--sombra);border-radius:0}
 label,.rot{display:block;font-weight:700;margin-top:14px}.obs{font-size:14px;margin:4px 0}
 #campo{display:block;width:100%;max-height:74vh;background:var(--barro)}#campo text{font:700 13px Tahoma,Verdana,sans-serif;fill:#fff;text-anchor:middle}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 14px;align-items:start}
+.grade{columns:2 260px;column-gap:14px}.grade>div{break-inside:avoid;padding-bottom:12px}.grade h3{margin-top:0}
 h3{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;background:#cbc7b3;margin-top:12px;padding:4px 8px}h3 small{font:13px Tahoma,Verdana,sans-serif}
 .lista,.chave,.lances,.vivo{list-style:none;margin:0;padding:0}
 .lista li:nth-child(odd),.chave li:nth-child(odd),.vivo li:nth-child(odd),tbody tr:nth-child(odd){background:var(--luz)}.lista li,.chave li,.vivo li,tbody tr{background:var(--par)}
